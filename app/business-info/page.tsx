@@ -221,7 +221,9 @@ export default function BusinessInfoPage() {
                 height: "100%",
               }}
             >
-              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+              <div
+                style={{ display: "flex", gap: 12, alignItems: "flex-start" }}
+              >
                 <span style={{ fontSize: 24 }}>{item.icon}</span>
                 <div style={{ flex: 1 }}>
                   <Text
@@ -283,7 +285,9 @@ export default function BusinessInfoPage() {
         <Row gutter={[16, 16]}>
           {features.map((feature, index) => (
             <Col xs={24} sm={12} key={index}>
-              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+              <div
+                style={{ display: "flex", gap: 12, alignItems: "flex-start" }}
+              >
                 <div
                   style={{
                     width: 28,
@@ -426,7 +430,7 @@ export default function BusinessInfoPage() {
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 12 }}>
+            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
               <span style={{ fontSize: 24 }}>✉️</span>
               <div>
                 <Text
@@ -440,6 +444,23 @@ export default function BusinessInfoPage() {
                   Email
                 </Text>
                 <Text style={{ fontSize: 14 }}>mudassir.chouhan@gmail.com</Text>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 12 }}>
+              <span style={{ fontSize: 24 }}>👤</span>
+              <div>
+                <Text
+                  strong
+                  style={{
+                    color: "#e07b00",
+                    display: "block",
+                    marginBottom: 4,
+                  }}
+                >
+                  Proprietor Name
+                </Text>
+                <Text style={{ fontSize: 14 }}>Mushrat Parween</Text>
               </div>
             </div>
           </Card>

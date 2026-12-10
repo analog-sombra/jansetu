@@ -66,6 +66,7 @@ export async function sendOtpAction(
 
     // Step 3: Send SMS with OTP
     const smsResult = await sendSmsOtp(mobile, otp);
+    console.log(`SMS send result for mobile ${mobile}:`, smsResult);
 
     // Step 4: Log SMS send attempt
     await prisma.sms_log.create({

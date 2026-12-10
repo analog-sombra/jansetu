@@ -449,23 +449,50 @@ export function AppShell({ children, user }: AppShellProps) {
                   {t("shell.footerAboutBusiness")}
                 </Text>
               </Link>
-              {[
-                "shell.footerPrivacy",
-                "shell.footerDisclaimer",
-                "shell.footerTerms",
-                "shell.footerAccessibility",
-              ].map((item) => (
+              <Link href="/privacy-policy">
                 <Text
-                  key={item}
                   style={{
                     color: "rgba(255,255,255,0.5)",
                     fontSize: 11,
                     cursor: "pointer",
                   }}
                 >
-                  {t(item)}
+                  {t("shell.footerPrivacy")}
                 </Text>
-              ))}
+              </Link>
+              <Link href="/disclaimer">
+                <Text
+                  style={{
+                    color: "rgba(255,255,255,0.5)",
+                    fontSize: 11,
+                    cursor: "pointer",
+                  }}
+                >
+                  {t("shell.footerDisclaimer")}
+                </Text>
+              </Link>
+              <Link href="/terms-of-use">
+                <Text
+                  style={{
+                    color: "rgba(255,255,255,0.5)",
+                    fontSize: 11,
+                    cursor: "pointer",
+                  }}
+                >
+                  {t("shell.footerTerms")}
+                </Text>
+              </Link>
+              <Link href="/accessibility">
+                <Text
+                  style={{
+                    color: "rgba(255,255,255,0.5)",
+                    fontSize: 11,
+                    cursor: "pointer",
+                  }}
+                >
+                  {t("shell.footerAccessibility")}
+                </Text>
+              </Link>
             </Space>
           </div>
         </div>

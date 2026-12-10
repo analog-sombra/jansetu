@@ -44,7 +44,7 @@ export default function LoginForm() {
     ) as Resolver<loginValidationForm>,
   });
 
-  const { handleSubmit, setValue, getValues } = methods;
+  const { handleSubmit, setValue } = methods;
 
   const onSubmit = async (data: loginValidationForm) => {
     if (!otpSent) {
