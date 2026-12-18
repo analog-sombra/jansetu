@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, Typography, Steps, Alert } from "antd";
+import { Card, Typography, Steps, Alert, Tabs } from "antd";
 import { useLanguage } from "@/components/provider/language_provider";
 import { FormProvider, Resolver, useForm } from "react-hook-form";
 import {
@@ -12,9 +12,18 @@ import {
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { onFormError } from "@/utils/method";
 import { CustomTextInput } from "@/components/inputfields/textinput";
-import { sendOtpAction, verifyOtpAction } from "@/actions/auth";
+import {
+  sendOtpAction,
+  verifyOtpAction,
+  loginWithPasswordAction,
+} from "@/actions/auth";
 
 const { Title, Text } = Typography;
+
+interface PasswordLoginForm {
+  mobile: string;
+  password: string;
+}
 
 export default function LoginForm() {
   const router = useRouter();
@@ -27,7 +36,9 @@ export default function LoginForm() {
     text: string;
   } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loginMode, setLoginMode] = useState<"otp" | "password">("otp");
 
+  // OTP form
   const methods = useForm<loginValidationForm>({
     defaultValues: { mobile: "", otp: "" },
     resolver: valibotResolver(
@@ -35,7 +46,13 @@ export default function LoginForm() {
     ) as Resolver<loginValidationForm>,
   });
 
+  // Password form
+  const passwordMethods = useForm<PasswordLoginForm>({
+    defaultValues: { mobile: "", password: "" },
+  });
+
   const { handleSubmit, setValue, getValues } = methods;
+  const { handleSubmit: handlePasswordSubmit } = passwordMethods;
 
   const onSubmit = async (data: loginValidationForm) => {
     if (!otpSent) {
@@ -47,6 +64,10 @@ export default function LoginForm() {
       }
       await verifyOtp(data);
     }
+  };
+
+  const onPasswordSubmit = async (data: PasswordLoginForm) => {
+    await loginWithPassword(data);
   };
 
   async function sendOtp(mobile: string) {
@@ -79,60 +100,67 @@ export default function LoginForm() {
       return;
     }
 
-    if (result.role === "CAMP_DEO" || result.role === "CAMP_FIELD_OFFICER") {
+    redirectToAppropriateRoute(result.role, result.firstLoginComplete);
+  }
+
+  async function loginWithPassword(data: PasswordLoginForm) {
+    setLoading(true);
+    setAlert(null);
+    const result = await loginWithPasswordAction(data.mobile, data.password);
+    setLoading(false);
+    if (!result.ok) {
+      setAlert({
+        type: "error",
+        text: result.error ?? t("login.error.invalidCredentials"),
+      });
+      return;
+    }
+
+    redirectToAppropriateRoute(result.role, result.firstLoginComplete);
+  }
+
+  function redirectToAppropriateRoute(
+    role?: string,
+    firstLoginComplete?: boolean,
+  ) {
+    if (role === "CAMP_DEO" || role === "CAMP_FIELD_OFFICER") {
       router.push("/camp");
       return;
     }
 
     if (
-      result.role === "ADMIN" ||
-      result.role === "MLA_SECRETARY" ||
-      result.role === "CAMP_HEAD" ||
-      result.role === "SYSTEM" ||
-      result.role === "MLA_PA"
+      role === "ADMIN" ||
+      role === "MLA_SECRETARY" ||
+      role === "CAMP_HEAD" ||
+      role === "SYSTEM" ||
+      role === "MLA_PA"
     ) {
       router.push("/admin");
       return;
     }
 
-    if (result.role === "MLA") {
+    if (role === "MLA") {
       router.push("/mla");
       return;
     }
 
-    // // if (result.role === "MLA_PA" || result.role === "CAMP_HEAD") {
-    // if (result.role === "CAMP_HEAD") {
-    //   router.push("/mla-pa");
-    //   return;
-    // }
-
-    if (!result.firstLoginComplete) {
+    if (!firstLoginComplete) {
       router.push("/user/register");
       return;
     }
     router.push("/user");
   }
 
-  return (
-    <div className="flex min-h-[76vh] items-center justify-center p-4">
-      <div className="w-full max-w-115">
-        <div className="rounded-t-md bg-linear-to-br from-[#12294a] to-[#1a3c6e] px-7 pt-7 pb-6 text-center">
-          <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/25 bg-white/10 text-[26px]">
-            ⚖️
-          </div>
-          <Title level={3} className="m-0! text-white! tracking-[0.03em]">
-            {t("adminlogin.title")}
-          </Title>
-          <Text className="mt-1 block text-xs text-white/65!">
-            {t("login.subtitle")}
-          </Text>
-        </div>
-
-        <Card className=" rounded-b-md border-t-0! shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
+  const tabItems = [
+    {
+      key: "otp",
+      label: t("login.tab.otp") || "Login with OTP",
+      children: (
+        <div>
           <Steps
             current={otpSent ? 1 : 0}
             size="small"
-            className="mb-6 "
+            className="mb-6"
             items={[
               {
                 title: t("login.step.mobile"),
@@ -162,18 +190,6 @@ export default function LoginForm() {
           />
           <div className="h-4"></div>
 
-          {alert && (
-            <Alert
-              type={alert.type}
-              title={alert.text}
-              showIcon
-              closable
-              className="mb-4"
-              onClose={() => setAlert(null)}
-            />
-          )}
-          <div className="h-4"></div>
-
           {sentOtp && (
             <Alert
               type="info"
@@ -201,7 +217,7 @@ export default function LoginForm() {
                   onlynumber
                   maxlength={10}
                   disable={otpSent}
-                  extratax="+91"
+                  // extratax="+91"
                 />
               </div>
 
@@ -244,6 +260,124 @@ export default function LoginForm() {
               </div>
             </form>
           </FormProvider>
+        </div>
+      ),
+    },
+    {
+      key: "password",
+      label: t("login.tab.password") || "Login with Password",
+      children: (
+        <div>
+          {alert && (
+            <Alert
+              type={alert.type}
+              title={alert.text}
+              showIcon
+              closable
+              className="mb-4"
+              onClose={() => setAlert(null)}
+            />
+          )}
+          <div className="h-4"></div>
+
+          <form onSubmit={handlePasswordSubmit(onPasswordSubmit)}>
+            <div className="mb-3">
+              <label className="mb-2 block text-sm font-medium">
+                {t("login.mobileLabel")}
+                <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder={t("login.mobilePlaceholder")}
+                maxLength={10}
+                inputMode="numeric"
+                {...passwordMethods.register("mobile", {
+                  required: "Mobile number is required",
+                  pattern: {
+                    value: /^\d{10}$/,
+                    message: "Please enter a valid 10-digit mobile number",
+                  },
+                })}
+                className="w-full rounded border border-gray-300 px-3 py-2 focus:border-[#1a3c6e] focus:outline-none"
+              />
+              {passwordMethods.formState.errors.mobile && (
+                <span className="mt-1 text-xs text-red-500">
+                  {passwordMethods.formState.errors.mobile.message}
+                </span>
+              )}
+            </div>
+
+            <div className="mb-4">
+              <label className="mb-2 block text-sm font-medium">
+                {t("login.passwordLabel") || "Password"}
+                <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="password"
+                placeholder={
+                  t("login.passwordPlaceholder") || "Enter your password"
+                }
+                {...passwordMethods.register("password", {
+                  required: "Password is required",
+                  minLength: {
+                    value: 6,
+                    message: "Password must be at least 6 characters",
+                  },
+                })}
+                className="w-full rounded border border-gray-300 px-3 py-2 focus:border-[#1a3c6e] focus:outline-none"
+              />
+              {passwordMethods.formState.errors.password && (
+                <span className="mt-1 text-xs text-red-500">
+                  {passwordMethods.formState.errors.password.message}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded bg-[#1a3c6e] px-3 py-3 text-white transition hover:bg-[#16335d] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {loading
+                ? t("login.loggingIn") || "Logging in..."
+                : t("login.loginButton") || "Login"}
+            </button>
+          </form>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex min-h-[76vh] items-center justify-center p-4">
+      <div className="w-full max-w-115">
+        <div className="rounded-t-md bg-linear-to-br from-[#12294a] to-[#1a3c6e] px-7 pt-7 pb-6 text-center">
+          <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/25 bg-white/10 text-[26px]">
+            ⚖️
+          </div>
+          <Title level={3} className="m-0! text-white! tracking-[0.03em]">
+            {t("adminlogin.title")}
+          </Title>
+          <Text className="mt-1 block text-xs text-white/65!">
+            {t("login.subtitle")}
+          </Text>
+        </div>
+
+        <Card className="rounded-b-md border-t-0! shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
+          {alert && (
+            <Alert
+              type={alert.type}
+              title={alert.text}
+              showIcon
+              closable
+              className="mb-4"
+              onClose={() => setAlert(null)}
+            />
+          )}
+          <Tabs
+            items={tabItems}
+            onChange={(key) => setLoginMode(key as "otp" | "password")}
+          />
         </Card>
       </div>
     </div>

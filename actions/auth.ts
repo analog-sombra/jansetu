@@ -5,6 +5,8 @@ import { ROLE } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { clearAuthSession, setAuthSession } from "@/lib/auth/session";
 import { sendSmsOtp } from "@/lib/sms";
+import { verifyPassword, hashPassword } from "@/lib/auth/password";
+import { getAuthenticatedUser } from "@/lib/auth/session";
 
 type SendOtpActionResult = {
   ok: boolean;
@@ -18,6 +20,19 @@ type VerifyOtpActionResult = {
   userId?: string;
   firstLoginComplete?: boolean;
   role?: ROLE;
+};
+
+type LoginWithPasswordResult = {
+  ok: boolean;
+  error?: string;
+  userId?: string;
+  firstLoginComplete?: boolean;
+  role?: ROLE;
+};
+
+type ChangePasswordResult = {
+  ok: boolean;
+  error?: string;
 };
 
 function normalizeMobile(mobile: string): string {
@@ -203,4 +218,111 @@ export async function verifyOtpAction(
 export async function logoutAction() {
   await clearAuthSession();
   return { ok: true };
+}
+
+export async function loginWithPasswordAction(
+  mobileInput: string,
+  passwordInput: string,
+): Promise<LoginWithPasswordResult> {
+  const mobile = normalizeMobile(mobileInput);
+  const password = passwordInput.trim();
+
+  if (!/^\d{10}$/.test(mobile)) {
+    return { ok: false, error: "Please enter a valid 10-digit mobile number" };
+  }
+
+  if (!password) {
+    return { ok: false, error: "Please enter your password" };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { mobile },
+      select: {
+        id: true,
+        password: true,
+        role: true,
+        firstLoginComplete: true,
+      },
+    });
+
+    if (!user) {
+      return { ok: false, error: "Invalid mobile number or password" };
+    }
+
+    if (!user.password) {
+      return { 
+        ok: false, 
+        error: "Password login is not enabled for this account. Please use OTP login." 
+      };
+    }
+
+    const isPasswordValid = await verifyPassword(password, user.password);
+
+    if (!isPasswordValid) {
+      return { ok: false, error: "Invalid mobile number or password" };
+    }
+
+    await setAuthSession(user.id, user.role);
+
+    return {
+      ok: true,
+      userId: user.id,
+      firstLoginComplete: user.firstLoginComplete,
+      role: user.role,
+    };
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    console.error("Password login error:", errorMsg);
+    return { ok: false, error: "Failed to login. Please try again." };
+  }
+}
+
+
+export async function changePasswordAction(
+  newPassword: string,
+  confirmPassword: string,
+): Promise<ChangePasswordResult> {
+  const user = await getAuthenticatedUser();
+
+  if (!user) {
+    return { ok: false, error: "User not authenticated. Please login again." };
+  }
+
+  const newPass = newPassword.trim();
+  const confirmPass = confirmPassword.trim();
+
+  // Validation
+  if (!newPass) {
+    return { ok: false, error: "Please enter a new password" };
+  }
+
+  if (!confirmPass) {
+    return { ok: false, error: "Please confirm your new password" };
+  }
+
+  if (newPass !== confirmPass) {
+    return { ok: false, error: "New passwords do not match" };
+  }
+
+  if (newPass.length < 6) {
+    return { ok: false, error: "New password must be at least 6 characters" };
+  }
+
+  try {
+    // Hash new password
+    const hashedNewPassword = await hashPassword(newPass);
+
+    // Update password
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedNewPassword },
+    });
+
+    return { ok: true };
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    console.error("Change password error:", errorMsg);
+    return { ok: false, error: "Failed to change password. Please try again." };
+  }
 }

@@ -143,6 +143,7 @@ model user {
   id                 String                         @id @default(cuid())
   name               String?
   mobile             String                         @unique
+  password           String?
   role               ROLE                           @default(CITIZEN)
   address            String?
   aadhaar            String?

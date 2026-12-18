@@ -3,10 +3,10 @@ import axios from "axios";
 const SMS_CONFIG = {
   user: "SirsaM",
   key: "6f9d40f476XX",
-  senderid: "SIRSAG",
+  senderid: "SEVAMS",
   accusage: "1",
   entityid: "1701178557720912275",
-  tempid: "1777178669853541752",
+  tempid: "1777179748727590838",
   baseUrl: "http://sms.smartechwebworks.com/submitsms.jsp",
 };
 

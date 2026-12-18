@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Layout, Button, Typography, Space, Divider, Row, Col, Image } from "antd";
+import {
+  Layout,
+  Button,
+  Typography,
+  Space,
+  Divider,
+  Row,
+  Col,
+  Image,
+} from "antd";
 import { useLanguage } from "./language_provider";
 import { LanguageToggle } from "../language_toggle";
 import { logoutAction } from "@/actions/auth";
@@ -19,6 +28,7 @@ const CITIZEN_NAV_LINKS = [
 const CAMP_NAV_LINKS = [
   { href: "/camp/complaints", labelKey: "nav.campComplaints" },
   { href: "/camp/new", labelKey: "nav.campNewComplaint" },
+  { href: "/admin/change-password", labelKey: "nav.changePassword" },
 ];
 
 const ADMIN_NAV_LINKS = [
@@ -34,6 +44,7 @@ const ADMIN_NAV_LINKS = [
   },
   { href: "/admin/create-meeting", labelKey: "nav.adminCreateMeeting" },
   { href: "/admin/meeting-section", labelKey: "nav.adminMeetingSection" },
+  { href: "/admin/change-password", labelKey: "nav.changePassword" },
 ];
 
 const MLA_NAV_LINKS = [
@@ -46,6 +57,7 @@ const MLA_NAV_LINKS = [
     labelKey: "nav.adminPriorityCases",
   },
   { href: "/mla/meeting-section", labelKey: "nav.adminMeetingSection" },
+  { href: "/admin/change-password", labelKey: "nav.changePassword" },
 ];
 
 const MLA_PA_NAV_LINKS = [
@@ -53,6 +65,7 @@ const MLA_PA_NAV_LINKS = [
   { href: "/mla-pa/cluster-complaints", labelKey: "nav.mlaPaClusters" },
   { href: "/mla-pa/invitation", labelKey: "nav.mlaPaInvitation" },
   { href: "/mla-pa/users", labelKey: "nav.campUsers" },
+  { href: "/admin/change-password", labelKey: "nav.changePassword" },
 ];
 
 interface AppShellProps {
@@ -155,350 +168,364 @@ export function AppShell({ children, user }: AppShellProps) {
         }
       `}</style>
       <Layout style={{ minHeight: "100vh", background: "#f0f2f5" }}>
-      {/* Tricolor Strip */}
-      <div
-        style={{
-          height: 5,
-          background:
-            "linear-gradient(to right, #FF9933 33.33%, #ffffff 33.33%, #ffffff 66.66%, #138808 66.66%)",
-          flexShrink: 0,
-        }}
-      />
+        {/* Tricolor Strip */}
+        <div
+          style={{
+            height: 5,
+            background:
+              "linear-gradient(to right, #FF9933 33.33%, #ffffff 33.33%, #ffffff 66.66%, #138808 66.66%)",
+            flexShrink: 0,
+          }}
+        />
 
-      {/* Main Header */}
-      <Header
-        className="no-print"
-        style={{
-          background: "#1a3c6e",
-          padding: "0",
-          height: "auto",
-          lineHeight: "normal",
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ maxWidth: 1400, margin: "0 auto", padding: "8px 16px" }}>
-          <Row align="middle" justify="space-between" wrap={true} gutter={[12, 8]}>
-            <Col flex="auto" style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                {/* Government Emblem Area */}
-                <div
-                  className="header-emblem"
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: "50%",
-                    background: "rgba(255,255,255,0.12)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    border: "2px solid rgba(255,255,255,0.25)",
-                    flexShrink: 0,
-                    overflow: "hidden",
-                  }}
-                >
-                  <Image
-                    src="/image/profile.jpeg"
-                    alt="Logo"
-                    preview={false}
+        {/* Main Header */}
+        <Header
+          className="no-print"
+          style={{
+            background: "#1a3c6e",
+            padding: "0",
+            height: "auto",
+            lineHeight: "normal",
+            flexShrink: 0,
+          }}
+        >
+          <div
+            style={{ maxWidth: 1400, margin: "0 auto", padding: "8px 16px" }}
+          >
+            <Row
+              align="middle"
+              justify="space-between"
+              wrap={true}
+              gutter={[12, 8]}
+            >
+              <Col flex="auto" style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  {/* Government Emblem Area */}
+                  <div
+                    className="header-emblem"
                     style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
+                      width: 44,
+                      height: 44,
                       borderRadius: "50%",
+                      background: "rgba(255,255,255,0.12)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      border: "2px solid rgba(255,255,255,0.25)",
+                      flexShrink: 0,
+                      overflow: "hidden",
                     }}
-                  />
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <Link href="/">
-                    <Title
-                      level={4}
-                      className="header-brand-title"
+                  >
+                    <Image
+                      src="/image/profile.jpeg"
+                      alt="Logo"
+                      preview={false}
                       style={{
-                        color: "#ffffff",
-                        margin: 0,
-                        letterSpacing: "0.08em",
-                        fontWeight: 800,
-                        lineHeight: 1.2,
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: "50%",
+                      }}
+                    />
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <Link href="/">
+                      <Title
+                        level={4}
+                        className="header-brand-title"
+                        style={{
+                          color: "#ffffff",
+                          margin: 0,
+                          letterSpacing: "0.08em",
+                          fontWeight: 800,
+                          lineHeight: 1.2,
+                          whiteSpace: "normal",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {t("shell.brand")}
+                      </Title>
+                    </Link>
+                    <Text
+                      className="header-brand-subtitle"
+                      style={{
+                        color: "rgba(255,255,255,0.8)",
+                        fontSize: 10,
+                        display: "block",
+                        letterSpacing: "0.04em",
+                        fontWeight: 600,
+                        lineHeight: 1.4,
                         whiteSpace: "normal",
                         wordBreak: "break-word",
                       }}
                     >
-                      {t("shell.brand")}
-                    </Title>
-                  </Link>
-                  <Text
-                    className="header-brand-subtitle"
-                    style={{
-                      color: "rgba(255,255,255,0.8)",
-                      fontSize: 10,
-                      display: "block",
-                      letterSpacing: "0.04em",
-                      fontWeight: 600,
-                      lineHeight: 1.4,
-                      whiteSpace: "normal",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {t("shell.subtitle")}
-                  </Text>
+                      {t("shell.subtitle")}
+                    </Text>
+                  </div>
                 </div>
-              </div>
-            </Col>
+              </Col>
 
-            <Col flex="none">
-              <Space size="small" className="header-button-space">
-                {isHomePage && (
-                  <Link href="/adminlogin">
+              <Col flex="none">
+                <Space size="small" className="header-button-space">
+                  {isHomePage && (
+                    <Link href="/adminlogin">
+                      <Button
+                        size="small"
+                        style={{
+                          borderColor: "rgba(255,255,255,0.45)",
+                          color: "#fff",
+                          background: "transparent",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {t("home.staffCta")}
+                      </Button>
+                    </Link>
+                  )}
+                  <LanguageToggle />
+                  {showPrivateNav && (
                     <Button
                       size="small"
+                      onClick={logout}
                       style={{
-                        borderColor: "rgba(255,255,255,0.45)",
+                        borderColor: "rgba(255,255,255,0.4)",
                         color: "#fff",
                         background: "transparent",
                         fontWeight: 600,
                       }}
                     >
-                      {t("home.staffCta")}
+                      {t("logout")}
                     </Button>
-                  </Link>
-                )}
-                <LanguageToggle />
-                {showPrivateNav && (
-                  <Button
-                    size="small"
-                    onClick={logout}
-                    style={{
-                      borderColor: "rgba(255,255,255,0.4)",
-                      color: "#fff",
-                      background: "transparent",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t("logout")}
-                  </Button>
-                )}
-              </Space>
-            </Col>
+                  )}
+                </Space>
+              </Col>
 
-            {/* User Info Box - Only show if logged in */}
-            {showPrivateNav && user?.name && (
-              <Col flex="none" className="header-user-box" style={{ marginRight: 16 }}>
-                <div
-                  style={{
-                    background: "rgba(255, 255, 255, 0.1)",
-                    border: "1px solid rgba(255, 255, 255, 0.25)",
-                    borderRadius: 6,
-                    padding: "8px 12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    backdropFilter: "blur(8px)",
-                  }}
+              {/* User Info Box - Only show if logged in */}
+              {showPrivateNav && user?.name && (
+                <Col
+                  flex="none"
+                  className="header-user-box"
+                  style={{ marginRight: 16 }}
                 >
                   <div
-                    style={{ display: "flex", flexDirection: "column", gap: 2 }}
+                    style={{
+                      background: "rgba(255, 255, 255, 0.1)",
+                      border: "1px solid rgba(255, 255, 255, 0.25)",
+                      borderRadius: 6,
+                      padding: "8px 12px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      backdropFilter: "blur(8px)",
+                    }}
                   >
-                    <Text
+                    <div
                       style={{
-                        color: "#ffffff",
-                        fontSize: 12,
-                        fontWeight: 600,
-                        margin: 0,
-                        lineHeight: 1.2,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
                       }}
                     >
-                      {user.name}
-                    </Text>
-                    <Text
-                      style={{
-                        color: "rgba(255,255,255,0.7)",
-                        fontSize: 10,
-                        margin: 0,
-                        lineHeight: 1.2,
-                        textTransform: "capitalize",
-                      }}
-                    >
-                      {user.role?.toLowerCase().replace(/_/g, " ")}
-                    </Text>
+                      <Text
+                        style={{
+                          color: "#ffffff",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          margin: 0,
+                          lineHeight: 1.2,
+                        }}
+                      >
+                        {user.name}
+                      </Text>
+                      <Text
+                        style={{
+                          color: "rgba(255,255,255,0.7)",
+                          fontSize: 10,
+                          margin: 0,
+                          lineHeight: 1.2,
+                          textTransform: "capitalize",
+                        }}
+                      >
+                        {user.role?.toLowerCase().replace(/_/g, " ")}
+                      </Text>
+                    </div>
                   </div>
-                </div>
-              </Col>
-            )}
-          </Row>
-        </div>
-      </Header>
+                </Col>
+              )}
+            </Row>
+          </div>
+        </Header>
 
-      {/* Navigation Bar */}
-      {showPrivateNav && (
-        <div
-          className="no-print"
-          style={{
-            background: "#1f4d8a",
-            borderBottom: "1px solid rgba(255,255,255,0.08)",
-            flexShrink: 0,
-            overflowX: "auto",
-            overflowY: "hidden",
-          }}
-        >
+        {/* Navigation Bar */}
+        {showPrivateNav && (
           <div
-            className="nav-scroll"
+            className="no-print"
+            style={{
+              background: "#1f4d8a",
+              borderBottom: "1px solid rgba(255,255,255,0.08)",
+              flexShrink: 0,
+              overflowX: "auto",
+              overflowY: "hidden",
+            }}
+          >
+            <div
+              className="nav-scroll"
+              style={{
+                maxWidth: 1400,
+                margin: "0 auto",
+                padding: "0 16px",
+                display: "flex",
+              }}
+            >
+              {navLinks.map((link) => {
+                const isActive = activeNavHref === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    style={{ flexShrink: 0 }}
+                  >
+                    <div
+                      style={{
+                        padding: "11px 12px",
+                        fontSize: "calc(8px + 0.4vw)",
+                        fontWeight: 600,
+                        color: isActive ? "#FF9933" : "rgba(255,255,255,0.82)",
+                        borderBottom: isActive
+                          ? "3px solid #FF9933"
+                          : "3px solid transparent",
+                        letterSpacing: "0.03em",
+                        cursor: "pointer",
+                        transition: "all 0.2s",
+                        userSelect: "none",
+                        whiteSpace: "nowrap",
+                        minWidth: "fit-content",
+                      }}
+                    >
+                      {t(link.labelKey)}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Content Area */}
+        <Content style={{ flexGrow: 1 }}>
+          <div
             style={{
               maxWidth: 1400,
               margin: "0 auto",
-              padding: "0 16px",
-              display: "flex",
+              width: "100%",
+              padding: "20px 16px",
             }}
           >
-            {navLinks.map((link) => {
-              const isActive = activeNavHref === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  style={{ flexShrink: 0 }}
-                >
-                  <div
-                    style={{
-                      padding: "11px 12px",
-                      fontSize: "calc(8px + 0.4vw)",
-                      fontWeight: 600,
-                      color: isActive ? "#FF9933" : "rgba(255,255,255,0.82)",
-                      borderBottom: isActive
-                        ? "3px solid #FF9933"
-                        : "3px solid transparent",
-                      letterSpacing: "0.03em",
-                      cursor: "pointer",
-                      transition: "all 0.2s",
-                      userSelect: "none",
-                      whiteSpace: "nowrap",
-                      minWidth: "fit-content",
-                    }}
-                  >
-                    {t(link.labelKey)}
-                  </div>
-                </Link>
-              );
-            })}
+            {children}
           </div>
-        </div>
-      )}
+        </Content>
 
-      {/* Content Area */}
-      <Content style={{ flexGrow: 1 }}>
-        <div
+        {/* Footer */}
+        <Footer
+          className="no-print"
           style={{
-            maxWidth: 1400,
-            margin: "0 auto",
-            width: "100%",
-            padding: "20px 16px",
+            background: "#12294a",
+            padding: "16px",
+            textAlign: "center",
+            flexShrink: 0,
           }}
         >
-          {children}
-        </div>
-      </Content>
-
-      {/* Footer */}
-      <Footer
-        className="no-print"
-        style={{
-          background: "#12294a",
-          padding: "16px",
-          textAlign: "center",
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ maxWidth: 1400, margin: "0 auto" }}>
-          <Text
-            style={{
-              color: "rgba(255,255,255,0.75)",
-              fontSize: "clamp(11px, 2.5vw, 12px)",
-              display: "block",
-              fontWeight: 600,
-            }}
-          >
-            {t("shell.footerLine")}
-          </Text>
-          <Text
-            style={{
-              color: "rgba(255,255,255,0.45)",
-              fontSize: "clamp(10px, 2vw, 11px)",
-              display: "block",
-              marginTop: 4,
-            }}
-          >
-            {t("shell.footerOwned")}
-          </Text>
-          <div style={{ marginTop: 10 }}>
-            <Space
-              wrap
-              separator={
-                <Divider
-                  orientation="vertical"
-                  style={{ borderColor: "rgba(255,255,255,0.2)" }}
-                />
-              }
+          <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+            <Text
+              style={{
+                color: "rgba(255,255,255,0.75)",
+                fontSize: "clamp(11px, 2.5vw, 12px)",
+                display: "block",
+                fontWeight: 600,
+              }}
             >
-              <Link href="/business-info">
-                <Text
-                  style={{
-                    color: "rgba(255,255,255,0.5)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t("shell.footerAboutBusiness")}
-                </Text>
-              </Link>
-              <Link href="/privacy-policy">
-                <Text
-                  style={{
-                    color: "rgba(255,255,255,0.5)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t("shell.footerPrivacy")}
-                </Text>
-              </Link>
-              <Link href="/disclaimer">
-                <Text
-                  style={{
-                    color: "rgba(255,255,255,0.5)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t("shell.footerDisclaimer")}
-                </Text>
-              </Link>
-              <Link href="/terms-of-use">
-                <Text
-                  style={{
-                    color: "rgba(255,255,255,0.5)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t("shell.footerTerms")}
-                </Text>
-              </Link>
-              <Link href="/accessibility">
-                <Text
-                  style={{
-                    color: "rgba(255,255,255,0.5)",
-                    fontSize: 11,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t("shell.footerAccessibility")}
-                </Text>
-              </Link>
-            </Space>
+              {t("shell.footerLine")}
+            </Text>
+            <Text
+              style={{
+                color: "rgba(255,255,255,0.45)",
+                fontSize: "clamp(10px, 2vw, 11px)",
+                display: "block",
+                marginTop: 4,
+              }}
+            >
+              {t("shell.footerOwned")}
+            </Text>
+            <div style={{ marginTop: 10 }}>
+              <Space
+                wrap
+                separator={
+                  <Divider
+                    orientation="vertical"
+                    style={{ borderColor: "rgba(255,255,255,0.2)" }}
+                  />
+                }
+              >
+                <Link href="/business-info">
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.5)",
+                      fontSize: 11,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t("shell.footerAboutBusiness")}
+                  </Text>
+                </Link>
+                <Link href="/privacy-policy">
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.5)",
+                      fontSize: 11,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t("shell.footerPrivacy")}
+                  </Text>
+                </Link>
+                <Link href="/disclaimer">
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.5)",
+                      fontSize: 11,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t("shell.footerDisclaimer")}
+                  </Text>
+                </Link>
+                <Link href="/terms-of-use">
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.5)",
+                      fontSize: 11,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t("shell.footerTerms")}
+                  </Text>
+                </Link>
+                <Link href="/accessibility">
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.5)",
+                      fontSize: 11,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t("shell.footerAccessibility")}
+                  </Text>
+                </Link>
+              </Space>
+            </div>
           </div>
-        </div>
-      </Footer>
-    </Layout>
+        </Footer>
+      </Layout>
     </>
   );
-  
 }

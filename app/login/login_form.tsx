@@ -216,7 +216,7 @@ export default function LoginForm() {
                   onlynumber
                   maxlength={10}
                   disable={otpSent}
-                  extratax="+91"
+                  // extratax="+91"
                 />
               </div>
 
