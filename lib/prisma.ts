@@ -1,22 +1,3 @@
-// import { PrismaClient } from "@prisma/client";
-
-// if (!process.env.DATABASE_URL || process.env.DATABASE_URL.trim() === "") {
-//   throw new Error(
-//     "DATABASE_URL environment variable is missing or empty. Please set it in your .env file or environment."
-//   );
-// }
-
-// declare global {
-//   // Keep a single client across hot reloads in development.
-//   var prisma: PrismaClient | undefined;
-// }
-
-// export const prisma = global.prisma ?? new PrismaClient();
-
-// if (process.env.NODE_ENV !== "production") {
-//   global.prisma = prisma;
-// }
-
 import "dotenv/config";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "@prisma/client";
@@ -65,7 +46,7 @@ const prismaClientSingleton = () => {
   const connectionConfig = getConnectionConfig();
   const adapter = new PrismaMariaDb({
     ...connectionConfig,
-    connectionLimit: parseNumber(process.env.DATABASE_CONNECTION_LIMIT) ?? 10,
+    connectionLimit: parseNumber(process.env.DATABASE_CONNECTION_LIMIT) ?? 100,
   });
 
   return new PrismaClient({
