@@ -483,7 +483,7 @@ export default function MeetingDetailPage() {
         <Alert
           type="error"
           showIcon
-          message={error}
+          title={error}
           style={{ marginBottom: 20 }}
         />
       )}

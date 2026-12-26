@@ -14,19 +14,19 @@ export default function BusinessInfoPage() {
       icon: "🎯",
       title: t("business.mission.title"),
       desc: t("business.mission.desc"),
-      color: "#1a3c6e",
+      borderClass: "border-l-[#1a3c6e]",
     },
     {
       icon: "👁️",
       title: t("business.vision.title"),
       desc: t("business.vision.desc"),
-      color: "#e07b00",
+      borderClass: "border-l-[#e07b00]",
     },
     {
       icon: "💼",
       title: t("business.values.title"),
       desc: t("business.values.desc"),
-      color: "#2e7d32",
+      borderClass: "border-l-[#2e7d32]",
     },
   ];
 
@@ -34,19 +34,22 @@ export default function BusinessInfoPage() {
     {
       label: t("business.benefit.citizens.title"),
       desc: t("business.benefit.citizens.desc"),
-      color: "#2e7d32",
+      borderClass: "border-t-[#2e7d32]",
+      textClass: "!text-[#2e7d32]",
       icon: "👥",
     },
     {
       label: t("business.benefit.admin.title"),
       desc: t("business.benefit.admin.desc"),
-      color: "#1a3c6e",
+      borderClass: "border-t-[#1a3c6e]",
+      textClass: "!text-[#1a3c6e]",
       icon: "⚙️",
     },
     {
       label: t("business.benefit.govt.title"),
       desc: t("business.benefit.govt.desc"),
-      color: "#e07b00",
+      borderClass: "border-t-[#e07b00]",
+      textClass: "!text-[#e07b00]",
       icon: "🏛️",
     },
   ];
@@ -63,79 +66,31 @@ export default function BusinessInfoPage() {
   return (
     <div>
       {/* Hero Section */}
-      <div
-        style={{
-          background:
-            "linear-gradient(135deg, #12294a 0%, #1a3c6e 60%, #1f4d8a 100%)",
-          borderRadius: 8,
-          padding: "40px 36px",
-          marginBottom: 28,
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
+      <div className="relative mb-7 overflow-hidden rounded-lg bg-[linear-gradient(135deg,#12294a_0%,#1a3c6e_60%,#1f4d8a_100%)] px-9 py-10">
         {/* Tricolor side accent */}
-        <div
-          style={{
-            position: "absolute",
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: 8,
-            background:
-              "linear-gradient(to bottom, #FF9933 33.33%, #ffffff 33.33%, #ffffff 66.66%, #138808 66.66%)",
-          }}
-        />
-        <div style={{ maxWidth: 680 }}>
+        <div className="absolute inset-y-0 right-0 w-2 bg-[linear-gradient(to_bottom,#FF9933_33.33%,#ffffff_33.33%,#ffffff_66.66%,#138808_66.66%)]" />
+        <div className="max-w-170">
           <Title
             level={1}
-            style={{
-              color: "#ffffff",
-              marginBottom: 6,
-              fontWeight: 900,
-              letterSpacing: "0.05em",
-              lineHeight: 1.1,
-            }}
+            className="mb-1.5! font-black! leading-[1.1]! text-white! tracking-wider"
           >
             {t("business.pageTitle")}
           </Title>
           <Title
             level={4}
-            style={{
-              color: "rgba(255,255,255,0.82)",
-              marginTop: 0,
-              fontWeight: 400,
-              marginBottom: 14,
-              letterSpacing: "0.02em",
-            }}
+            className="mb-3.5! mt-0! font-normal! text-white/82! tracking-[0.02em]"
           >
             {t("business.pageSubtitle")}
           </Title>
 
-          <Paragraph
-            style={{
-              color: "rgba(255,255,255,0.78)",
-              maxWidth: 560,
-              marginBottom: 28,
-              fontSize: 14,
-              lineHeight: 1.7,
-            }}
-          >
+          <Paragraph className="mb-7! max-w-140 text-sm leading-[1.7]! text-white/78!">
             {t("business.pageDescription")}
           </Paragraph>
           <Space size="middle" wrap>
             <Link href="/">
               <Button
                 size="large"
-                style={{
-                  background: "#FF9933",
-                  borderColor: "#FF9933",
-                  color: "#fff",
-                  fontWeight: 700,
-                  height: 46,
-                  paddingInline: 28,
-                  fontSize: 15,
-                }}
+                className="h-11.5! border-[#FF9933]! bg-[#FF9933]! px-7! text-[15px] font-bold! text-white!"
               >
                 {t("business.backHome")}
               </Button>
@@ -145,33 +100,20 @@ export default function BusinessInfoPage() {
       </div>
 
       {/* Mission, Vision, Values */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 32 }}>
+      <Row gutter={[16, 16]} className="mb-8">
         {businessPoints.map((item) => (
           <Col xs={24} md={8} key={item.title}>
             <Card
               size="small"
-              style={{
-                borderLeft: `4px solid ${item.color}`,
-                borderRadius: 6,
-                height: "100%",
-              }}
+              className={`h-full rounded-md border-l-4 ${item.borderClass}`}
             >
-              <div
-                style={{ display: "flex", alignItems: "flex-start", gap: 12 }}
-              >
-                <span style={{ fontSize: 22 }}>{item.icon}</span>
+              <div className="flex items-start gap-3">
+                <span className="text-[22px]">{item.icon}</span>
                 <div>
-                  <Text
-                    strong
-                    style={{
-                      color: "#1a3c6e",
-                      display: "block",
-                      marginBottom: 4,
-                    }}
-                  >
+                  <Text strong className="mb-1 block text-[#1a3c6e]!">
                     {item.title}
                   </Text>
-                  <Text type="secondary" style={{ fontSize: 13 }}>
+                  <Text type="secondary" className="text-[13px]">
                     {item.desc}
                   </Text>
                 </div>
@@ -184,59 +126,29 @@ export default function BusinessInfoPage() {
       <Divider />
 
       {/* Benefits Section */}
-      <div style={{ marginBottom: 28 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 16,
-          }}
-        >
-          <div
-            style={{
-              width: 4,
-              height: 24,
-              background: "#FF9933",
-              borderRadius: 2,
-            }}
-          />
-          <Title
-            level={4}
-            style={{ margin: 0, color: "#1a3c6e", letterSpacing: "0.02em" }}
-          >
+      <div className="mb-7">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="h-6 w-1 rounded-sm bg-[#FF9933]" />
+          <Title level={4} className="m-0! text-[#1a3c6e]! tracking-[0.02em]">
             {t("business.benefitsTitle")}
           </Title>
         </div>
       </div>
 
-      <Row gutter={[16, 16]} style={{ marginBottom: 32 }}>
+      <Row gutter={[16, 16]} className="mb-8">
         {benefits.map((item) => (
           <Col xs={24} md={8} key={item.label}>
             <Card
               size="small"
-              style={{
-                borderTop: `4px solid ${item.color}`,
-                borderRadius: 6,
-                height: "100%",
-              }}
+              className={`h-full rounded-md border-t-4 ${item.borderClass}`}
             >
-              <div
-                style={{ display: "flex", gap: 12, alignItems: "flex-start" }}
-              >
-                <span style={{ fontSize: 24 }}>{item.icon}</span>
-                <div style={{ flex: 1 }}>
-                  <Text
-                    strong
-                    style={{
-                      color: item.color,
-                      display: "block",
-                      marginBottom: 4,
-                    }}
-                  >
+              <div className="flex items-start gap-3">
+                <span className="text-2xl">{item.icon}</span>
+                <div className="flex-1">
+                  <Text strong className={`mb-1 block ${item.textClass}`}>
                     {item.label}
                   </Text>
-                  <Text type="secondary" style={{ fontSize: 13 }}>
+                  <Text type="secondary" className="text-[13px]">
                     {item.desc}
                   </Text>
                 </div>
@@ -249,63 +161,24 @@ export default function BusinessInfoPage() {
       <Divider />
 
       {/* Key Features */}
-      <div style={{ marginBottom: 28 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 16,
-          }}
-        >
-          <div
-            style={{
-              width: 4,
-              height: 24,
-              background: "#FF9933",
-              borderRadius: 2,
-            }}
-          />
-          <Title
-            level={4}
-            style={{ margin: 0, color: "#1a3c6e", letterSpacing: "0.02em" }}
-          >
+      <div className="mb-7">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="h-6 w-1 rounded-sm bg-[#FF9933]" />
+          <Title level={4} className="m-0! text-[#1a3c6e]! tracking-[0.02em]">
             {t("business.coreFeatures")}
           </Title>
         </div>
       </div>
 
-      <Card
-        style={{
-          borderLeft: `4px solid #1a3c6e`,
-          borderRadius: 6,
-          marginBottom: 28,
-        }}
-      >
+      <Card className="mb-7 rounded-md border-l-4 border-l-[#1a3c6e]">
         <Row gutter={[16, 16]}>
           {features.map((feature, index) => (
             <Col xs={24} sm={12} key={index}>
-              <div
-                style={{ display: "flex", gap: 12, alignItems: "flex-start" }}
-              >
-                <div
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "50%",
-                    background: "#FF9933",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#fff",
-                    fontWeight: "bold",
-                    fontSize: 14,
-                    flexShrink: 0,
-                  }}
-                >
+              <div className="flex items-start gap-3">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FF9933] text-sm font-bold text-white">
                   ✓
                 </div>
-                <Text style={{ fontSize: 14, lineHeight: 1.6 }}>{feature}</Text>
+                <Text className="text-sm leading-[1.6]">{feature}</Text>
               </div>
             </Col>
           ))}
@@ -315,192 +188,92 @@ export default function BusinessInfoPage() {
       <Divider />
 
       {/* Contact Details Section */}
-      <div style={{ marginBottom: 28 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 16,
-          }}
-        >
-          <div
-            style={{
-              width: 4,
-              height: 24,
-              background: "#FF9933",
-              borderRadius: 2,
-            }}
-          />
-          <Title
-            level={4}
-            style={{ margin: 0, color: "#1a3c6e", letterSpacing: "0.02em" }}
-          >
+      <div className="mb-7">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="h-6 w-1 rounded-sm bg-[#FF9933]" />
+          <Title level={4} className="m-0! text-[#1a3c6e]! tracking-[0.02em]">
             {t("business.contactDetailsTitle")}
           </Title>
         </div>
       </div>
 
-      <Row gutter={[16, 16]} style={{ marginBottom: 32 }}>
+      <Row gutter={[16, 16]} className="mb-8">
         <Col xs={24} md={12}>
-          <Card
-            style={{
-              borderTop: `4px solid #1a3c6e`,
-              borderRadius: 6,
-              height: "100%",
-            }}
-          >
-            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-              <span style={{ fontSize: 24 }}>🏢</span>
+          <Card className="h-full rounded-md border-t-4 border-t-[#1a3c6e]">
+            <div className="mb-4 flex gap-3">
+              <span className="text-2xl">🏢</span>
               <div>
-                <Text
-                  strong
-                  style={{
-                    color: "#1a3c6e",
-                    display: "block",
-                    marginBottom: 4,
-                  }}
-                >
+                <Text strong className="mb-1 block text-[#1a3c6e]!">
                   Organization
                 </Text>
-                <Text style={{ fontSize: 14 }}>Seva me Sirsa</Text>
+                <Text className="text-sm">Seva me Sirsa</Text>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-              <span style={{ fontSize: 24 }}>📍</span>
+            <div className="mb-4 flex gap-3">
+              <span className="text-2xl">📍</span>
               <div>
-                <Text
-                  strong
-                  style={{
-                    color: "#1a3c6e",
-                    display: "block",
-                    marginBottom: 4,
-                  }}
-                >
+                <Text strong className="mb-1 block text-[#1a3c6e]!">
                   Address
                 </Text>
-                <Text style={{ fontSize: 14 }}>
-                  H 27, 2 floor, main market, rajouri garden, New Delhi
+                <Text className="text-sm">
+                  J Block (J7), Main Market, near Phullwalla Gully, Rajouri
+                  Garden, New Delhi.
                 </Text>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 12 }}>
-              <span style={{ fontSize: 24 }}>📮</span>
+            <div className="flex gap-3">
+              <span className="text-2xl">📮</span>
               <div>
-                <Text
-                  strong
-                  style={{
-                    color: "#1a3c6e",
-                    display: "block",
-                    marginBottom: 4,
-                  }}
-                >
+                <Text strong className="mb-1 block text-[#1a3c6e]!">
                   Pincode
                 </Text>
-                <Text style={{ fontSize: 14 }}>110027</Text>
+                <Text className="text-sm">110027</Text>
               </div>
             </div>
           </Card>
         </Col>
 
         <Col xs={24} md={12}>
-          <Card
-            style={{
-              borderTop: `4px solid #e07b00`,
-              borderRadius: 6,
-              height: "100%",
-            }}
-          >
-            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-              <span style={{ fontSize: 24 }}>📞</span>
+          <Card className="h-full rounded-md border-t-4 border-t-[#e07b00]">
+            <div className="mb-4 flex gap-3">
+              <span className="text-2xl">📞</span>
               <div>
-                <Text
-                  strong
-                  style={{
-                    color: "#e07b00",
-                    display: "block",
-                    marginBottom: 4,
-                  }}
-                >
+                <Text strong className="mb-1 block text-[#e07b00]!">
                   Contact Number
                 </Text>
-                <Text style={{ fontSize: 14 }}>7666664535</Text>
+                <Text className="text-sm">9654333549</Text>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-              <span style={{ fontSize: 24 }}>✉️</span>
+            <div className="mb-4 flex gap-3">
+              <span className="text-2xl">✉️</span>
               <div>
-                <Text
-                  strong
-                  style={{
-                    color: "#e07b00",
-                    display: "block",
-                    marginBottom: 4,
-                  }}
-                >
+                <Text strong className="mb-1 block text-[#e07b00]!">
                   Email
                 </Text>
-                <Text style={{ fontSize: 14 }}>mudassir.chouhan@gmail.com</Text>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 12 }}>
-              <span style={{ fontSize: 24 }}>👤</span>
-              <div>
-                <Text
-                  strong
-                  style={{
-                    color: "#e07b00",
-                    display: "block",
-                    marginBottom: 4,
-                  }}
-                >
-                  Proprietor Name
-                </Text>
-                <Text style={{ fontSize: 14 }}>Mushrat Parween</Text>
+                <Text className="text-sm"> sevamesirsa@gmail.com</Text>
               </div>
             </div>
           </Card>
         </Col>
       </Row>
-
       <Divider />
 
       {/* CTA Section */}
-      <div
-        style={{
-          background: "rgba(26, 60, 110, 0.08)",
-          borderRadius: 8,
-          padding: "32px 24px",
-          textAlign: "center",
-        }}
-      >
-        <Title level={3} style={{ color: "#1a3c6e", marginBottom: 12 }}>
+      <div className="rounded-lg bg-[#1a3c6e]/8 px-6 py-8 text-center">
+        <Title level={3} className="mb-3! text-[#1a3c6e]!">
           {t("business.ctaTitle")}
         </Title>
-        <Paragraph
-          style={{
-            color: "rgba(0,0,0,0.65)",
-            maxWidth: 600,
-            margin: "0 auto 24px",
-          }}
-        >
+        <Paragraph className="mx-auto mb-6! max-w-150 text-black/65!">
           {t("business.ctaDescription")}
         </Paragraph>
-        <Space size="middle" wrap style={{ justifyContent: "center" }}>
+        <Space size="middle" wrap className="justify-center">
           <Link href="/login">
             <Button
               size="large"
-              style={{
-                background: "#FF9933",
-                borderColor: "#FF9933",
-                color: "#fff",
-                fontWeight: 700,
-                paddingInline: 28,
-              }}
+              className="border-[#FF9933]! bg-[#FF9933]! px-7! font-bold! text-white!"
             >
               {t("business.ctaButton")}
             </Button>

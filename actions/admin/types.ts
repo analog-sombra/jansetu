@@ -17,6 +17,7 @@ export type AdminOfficerSummary = {
   id: number;
   name: string;
   designation: string;
+  phone: string;
   department: {
     id: number;
     name: string;

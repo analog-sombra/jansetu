@@ -25,7 +25,7 @@ import {
 } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd";
-import { FormProvider, Resolver, useForm, useWatch } from "react-hook-form";
+import { FormProvider, Resolver, useForm } from "react-hook-form";
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useLanguage } from "@/components/provider/language_provider";
 import { CustomTextAreaInput } from "@/components/inputfields/textareainput";
@@ -92,7 +92,9 @@ export default function OfficerTokenPage() {
       message: "",
       plannedCompletionDate: "",
     },
-    resolver: valibotResolver(officerResponseValidationSchema) as Resolver<FormValues>,
+    resolver: valibotResolver(
+      officerResponseValidationSchema,
+    ) as Resolver<FormValues>,
   });
 
   const { handleSubmit, reset: resetForm, watch } = methods;
@@ -119,7 +121,6 @@ export default function OfficerTokenPage() {
     : false;
 
   async function loadAssignment() {
-
     if (!token) {
       setLoading(false);
       setAlert({ type: "error", text: t("officer.error.invalidToken") });
@@ -130,7 +131,6 @@ export default function OfficerTokenPage() {
     setAlert(null);
 
     const result = await getOfficerAssignmentByTokenAction(token);
-
 
     if (!result.ok) {
       setAssignment(null);
@@ -424,7 +424,8 @@ export default function OfficerTokenPage() {
                     fontSize: 12,
                     fontWeight: 700,
                     background: "#f3f4f6",
-                    color: STATUS_COLORS[assignment.complaint.status] ?? "#111827",
+                    color:
+                      STATUS_COLORS[assignment.complaint.status] ?? "#111827",
                     border: `1px solid ${STATUS_COLORS[assignment.complaint.status] ?? "#d1d5db"}`,
                   }}
                 >
@@ -444,13 +445,18 @@ export default function OfficerTokenPage() {
           >
             <div className="flex gap-4">
               <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">{t("adminDetail.complainantName")}</h1>
+                <h1 className="text-sm font-normal">
+                  {t("adminDetail.complainantName")}
+                </h1>
                 <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.user.name?.trim() || t("adminDetail.notProvided")}
+                  {assignment.complaint.user.name?.trim() ||
+                    t("adminDetail.notProvided")}
                 </p>
               </div>
               <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">{t("adminDetail.mobile")}</h1>
+                <h1 className="text-sm font-normal">
+                  {t("adminDetail.mobile")}
+                </h1>
                 <p className="text-xs font-semibold text-gray-500">
                   {assignment.complaint.user.mobile}
                 </p>
@@ -460,9 +466,12 @@ export default function OfficerTokenPage() {
             <div className="h-4" />
 
             <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">{t("adminDetail.address")}</h1>
+              <h1 className="text-sm font-normal">
+                {t("adminDetail.address")}
+              </h1>
               <p className="text-xs font-semibold text-gray-500">
-                {assignment.complaint.user.address?.trim() || t("adminDetail.notProvided")}
+                {assignment.complaint.user.address?.trim() ||
+                  t("adminDetail.notProvided")}
               </p>
             </div>
 
@@ -470,7 +479,9 @@ export default function OfficerTokenPage() {
 
             <div className="flex gap-4">
               <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">{t("officer.department")}</h1>
+                <h1 className="text-sm font-normal">
+                  {t("officer.department")}
+                </h1>
                 <p className="text-xs font-semibold text-gray-500">
                   {assignment.officer.department.name}
                 </p>
@@ -493,7 +504,9 @@ export default function OfficerTokenPage() {
                 </p>
               </div>
               <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">{t("officer.targetDate")}</h1>
+                <h1 className="text-sm font-normal">
+                  {t("officer.targetDate")}
+                </h1>
                 <p className="text-xs font-semibold text-gray-500">
                   {assignment.complaint.plannedCompletionDate
                     ? new Date(
@@ -508,7 +521,9 @@ export default function OfficerTokenPage() {
 
             <div className="flex gap-4">
               <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">{t("officer.coordinates")}</h1>
+                <h1 className="text-sm font-normal">
+                  {t("officer.coordinates")}
+                </h1>
                 <p className="text-xs font-semibold text-gray-500">
                   {assignment.complaint.lat}, {assignment.complaint.lng}
                 </p>
@@ -530,7 +545,9 @@ export default function OfficerTokenPage() {
             <div className="h-4" />
 
             <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">{t("officer.description")}</h1>
+              <h1 className="text-sm font-normal">
+                {t("officer.description")}
+              </h1>
               <p
                 className="text-xs font-semibold text-gray-500"
                 style={{ whiteSpace: "pre-wrap" }}
@@ -548,27 +565,50 @@ export default function OfficerTokenPage() {
                       <Col key={item.id} xs={24} sm={12} md={8}>
                         <Card
                           size="small"
-                          style={{ borderRadius: 6, borderLeft: "3px solid #1a3c6e" }}
+                          style={{
+                            borderRadius: 6,
+                            borderLeft: "3px solid #1a3c6e",
+                          }}
                           styles={{ body: { padding: 10 } }}
                         >
                           {item.type === "IMAGE" ? (
                             <Image
                               src={item.fileUrl}
-                              alt={item.fileUrl.split("/").pop() || "Complaint media"}
+                              alt={
+                                item.fileUrl.split("/").pop() ||
+                                "Complaint media"
+                              }
                               width="100%"
-                              style={{ borderRadius: 4, objectFit: "cover", aspectRatio: "4 / 3" }}
+                              style={{
+                                borderRadius: 4,
+                                objectFit: "cover",
+                                aspectRatio: "4 / 3",
+                              }}
                             />
                           ) : (
-                            <a href={item.fileUrl} target="_blank" rel="noreferrer">
+                            <a
+                              href={item.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
                               <Button
                                 block
-                                style={{ borderColor: "#1a3c6e", color: "#1a3c6e" }}
+                                style={{
+                                  borderColor: "#1a3c6e",
+                                  color: "#1a3c6e",
+                                }}
                               >
                                 Open File
                               </Button>
                             </a>
                           )}
-                          <div style={{ marginTop: 8, fontSize: 11, color: "#6b7280" }}>
+                          <div
+                            style={{
+                              marginTop: 8,
+                              fontSize: 11,
+                              color: "#6b7280",
+                            }}
+                          >
                             {item.fileUrl.split("/").pop()}
                           </div>
                         </Card>
@@ -629,8 +669,6 @@ export default function OfficerTokenPage() {
             )}
 
             <Divider>{t("officer.completedTitle")}</Divider>
-
-            
           </Card>
         </Col>
 
@@ -646,7 +684,10 @@ export default function OfficerTokenPage() {
             </Card>
           ) : (
             <>
-              <Card title={t("adminDetail.assignOfficer")} style={{ marginBottom: 16 }}>
+              <Card
+                title={t("adminDetail.assignOfficer")}
+                style={{ marginBottom: 16 }}
+              >
                 <div>
                   <div
                     style={{
@@ -660,10 +701,18 @@ export default function OfficerTokenPage() {
                     <div style={{ fontSize: 12, color: "#6b7280" }}>
                       {t("adminDetail.currentAssignedOfficer")}
                     </div>
-                    <div style={{ color: "#1a3c6e", fontWeight: 700, marginTop: 2 }}>
+                    <div
+                      style={{
+                        color: "#1a3c6e",
+                        fontWeight: 700,
+                        marginTop: 2,
+                      }}
+                    >
                       {assignment.officer.name}
                     </div>
-                    <div style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}>
+                    <div
+                      style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}
+                    >
                       {assignment.officer.department.name}
                     </div>
                   </div>
@@ -683,7 +732,8 @@ export default function OfficerTokenPage() {
                       </option>
                       {assignment.availableOfficers.map((officer) => (
                         <option key={officer.id} value={String(officer.id)}>
-                          {officer.name} ({officer.designation}) - {officer.department.name}
+                          {officer.name} ({officer.designation}) -{" "}
+                          {officer.department.name}
                         </option>
                       ))}
                     </select>
@@ -706,7 +756,9 @@ export default function OfficerTokenPage() {
                   </Button>
 
                   {assignedOfficerToken && (
-                    <div style={{ marginTop: 12, fontSize: 12, color: "#6b7280" }}>
+                    <div
+                      style={{ marginTop: 12, fontSize: 12, color: "#6b7280" }}
+                    >
                       {t("adminDetail.assignmentToken")}: {assignedOfficerToken}
                     </div>
                   )}
@@ -775,7 +827,10 @@ export default function OfficerTokenPage() {
                         fileList={proofFile}
                         beforeUpload={() => false}
                         onChange={({ fileList }) => {
-                          if (fileList.length > 0 && fileList[0].size! > 2 * 1024 * 1024) {
+                          if (
+                            fileList.length > 0 &&
+                            fileList[0].size! > 2 * 1024 * 1024
+                          ) {
                             setAlert({
                               type: "error",
                               text: "File must be 2 MB or smaller",
@@ -786,12 +841,22 @@ export default function OfficerTokenPage() {
                         }}
                         listType="picture"
                       >
-                        <div style={{ padding: "20px", border: "1px dashed #d9d9d9", borderRadius: "6px" }}>
+                        <div
+                          style={{
+                            padding: "20px",
+                            border: "1px dashed #d9d9d9",
+                            borderRadius: "6px",
+                          }}
+                        >
                           <p style={{ marginBottom: 8 }}>
-                            <InboxOutlined style={{ fontSize: 24, color: "#1a3c6e" }} />
+                            <InboxOutlined
+                              style={{ fontSize: 24, color: "#1a3c6e" }}
+                            />
                           </p>
                           <p>Click or drag image to this area</p>
-                          <p style={{ fontSize: 12, color: "#666" }}>Single image, max 2 MB</p>
+                          <p style={{ fontSize: 12, color: "#666" }}>
+                            Single image, max 2 MB
+                          </p>
                         </div>
                       </Upload>
                     </div>
@@ -824,60 +889,74 @@ export default function OfficerTokenPage() {
                   }}
                 >
                   <thead>
-                    {notCompletedAssignmentsTable.getHeaderGroups().map((headerGroup) => (
-                      <tr key={headerGroup.id} style={{ borderBottom: "1px solid #e5e7eb" }}>
-                        {headerGroup.headers.map((header) => (
-                          <th
-                            key={header.id}
-                            onClick={header.column.getToggleSortingHandler()}
-                            style={{
-                              textAlign: "left",
-                              padding: "12px",
-                              fontWeight: 600,
-                              cursor: header.column.getCanSort()
-                                ? "pointer"
-                                : "default",
-                              backgroundColor: "#f9fafb",
-                              userSelect: "none",
-                            }}
-                          >
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getCanSort() && (
-                              <span style={{ marginLeft: 8 }}>
-                                {header.column.getIsSorted() === "asc"
-                                  ? " ↑"
-                                  : header.column.getIsSorted() === "desc"
-                                    ? " ↓"
-                                    : " ↕"}
-                              </span>
-                            )}
-                          </th>
-                        ))}
-                      </tr>
-                    ))}
+                    {notCompletedAssignmentsTable
+                      .getHeaderGroups()
+                      .map((headerGroup) => (
+                        <tr
+                          key={headerGroup.id}
+                          style={{ borderBottom: "1px solid #e5e7eb" }}
+                        >
+                          {headerGroup.headers.map((header) => (
+                            <th
+                              key={header.id}
+                              onClick={header.column.getToggleSortingHandler()}
+                              style={{
+                                textAlign: "left",
+                                padding: "12px",
+                                fontWeight: 600,
+                                cursor: header.column.getCanSort()
+                                  ? "pointer"
+                                  : "default",
+                                backgroundColor: "#f9fafb",
+                                userSelect: "none",
+                              }}
+                            >
+                              {flexRender(
+                                header.column.columnDef.header,
+                                header.getContext(),
+                              )}
+                              {header.column.getCanSort() && (
+                                <span style={{ marginLeft: 8 }}>
+                                  {header.column.getIsSorted() === "asc"
+                                    ? " ↑"
+                                    : header.column.getIsSorted() === "desc"
+                                      ? " ↓"
+                                      : " ↕"}
+                                </span>
+                              )}
+                            </th>
+                          ))}
+                        </tr>
+                      ))}
                   </thead>
                   <tbody>
-                    {notCompletedAssignmentsTable.getRowModel().rows.map((row, index) => (
-                      <tr
-                        key={row.id}
-                        style={{
-                          borderBottom: "1px solid #e5e7eb",
-                          backgroundColor: index % 2 === 0 ? "#fff" : "#f9fafb",
-                        }}
-                      >
-                        {row.getVisibleCells().map((cell) => (
-                          <td
-                            key={cell.id}
-                            style={{
-                              padding: "12px",
-                              fontSize: 14,
-                            }}
-                          >
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
+                    {notCompletedAssignmentsTable
+                      .getRowModel()
+                      .rows.map((row, index) => (
+                        <tr
+                          key={row.id}
+                          style={{
+                            borderBottom: "1px solid #e5e7eb",
+                            backgroundColor:
+                              index % 2 === 0 ? "#fff" : "#f9fafb",
+                          }}
+                        >
+                          {row.getVisibleCells().map((cell) => (
+                            <td
+                              key={cell.id}
+                              style={{
+                                padding: "12px",
+                                fontSize: 14,
+                              }}
+                            >
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>

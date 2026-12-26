@@ -46,7 +46,12 @@ const prismaClientSingleton = () => {
   const connectionConfig = getConnectionConfig();
   const adapter = new PrismaMariaDb({
     ...connectionConfig,
-    connectionLimit: parseNumber(process.env.DATABASE_CONNECTION_LIMIT) ?? 100,
+    connectionLimit: parseNumber(process.env.DATABASE_CONNECTION_LIMIT) ?? 50,
+    acquireTimeout: 15000,
+    idleTimeout: 300,
+    minimumIdle: 2,
+    minDelayValidation: 0,
+    leakDetectionTimeout: 60000,
   });
 
   return new PrismaClient({

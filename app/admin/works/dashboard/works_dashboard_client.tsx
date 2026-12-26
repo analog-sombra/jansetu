@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import type { TableColumnsType } from "antd";
 import {
   Card,
   Row,
@@ -13,7 +13,6 @@ import {
   Tag,
   Progress,
   Button,
-  Space,
   Divider,
 } from "antd";
 import {
@@ -34,11 +33,12 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  LineChart,
-  Line,
 } from "recharts";
 import { useRouter } from "next/navigation";
-import dayjs from "dayjs";
+import type { WorkDTO } from "@/actions/mla/works/types";
+
+type PriorityWork = DashboardData["priority_works"][number];
+type DueWork = DashboardData["works_due_soon"][number];
 
 interface DashboardData {
   summary: {
@@ -82,7 +82,7 @@ interface DashboardData {
     days_remaining: number;
     status: string;
   }>;
-  recent_works: any[];
+  recent_works: WorkDTO[];
 }
 
 interface WorksDashboardClientProps {
@@ -90,24 +90,17 @@ interface WorksDashboardClientProps {
   error: string;
 }
 
-const COLORS = ["#1890ff", "#52c41a", "#faad14", "#f5222d", "#eb2f96", "#13c2c2"];
-
 export default function WorksDashboardClient({
   dashboardData,
   error: initialError,
 }: WorksDashboardClientProps) {
   const router = useRouter();
-  const [error, setError] = useState(initialError);
+  const error = initialError;
 
   if (error) {
     return (
       <div className="p-6">
-        <Alert
-          message="Error"
-          description={error}
-          type="error"
-          showIcon
-        />
+        <Alert title="Error" description={error} type="error" showIcon />
       </div>
     );
   }
@@ -121,10 +114,26 @@ export default function WorksDashboardClient({
   }
 
   const statusData = [
-    { name: "Proposed", value: dashboardData.summary.proposed, fill: "#d9d9d9" },
-    { name: "Approved", value: dashboardData.summary.approved, fill: "#1890ff" },
-    { name: "In Progress", value: dashboardData.summary.in_progress, fill: "#faad14" },
-    { name: "Completed", value: dashboardData.summary.completed, fill: "#52c41a" },
+    {
+      name: "Proposed",
+      value: dashboardData.summary.proposed,
+      fill: "#d9d9d9",
+    },
+    {
+      name: "Approved",
+      value: dashboardData.summary.approved,
+      fill: "#1890ff",
+    },
+    {
+      name: "In Progress",
+      value: dashboardData.summary.in_progress,
+      fill: "#faad14",
+    },
+    {
+      name: "Completed",
+      value: dashboardData.summary.completed,
+      fill: "#52c41a",
+    },
     { name: "On Hold", value: dashboardData.summary.on_hold, fill: "#ff7a45" },
   ];
 
@@ -135,7 +144,7 @@ export default function WorksDashboardClient({
     delayed: dept.delayed_count,
   }));
 
-  const priorityColumns = [
+  const priorityColumns: TableColumnsType<PriorityWork> = [
     {
       title: "Title",
       dataIndex: "title",
@@ -148,7 +157,9 @@ export default function WorksDashboardClient({
       key: "priority",
       width: "15%",
       render: (priority: number) => (
-        <Tag color={priority >= 75 ? "red" : priority >= 50 ? "orange" : "green"}>
+        <Tag
+          color={priority >= 75 ? "red" : priority >= 50 ? "orange" : "green"}
+        >
           {priority}
         </Tag>
       ),
@@ -168,7 +179,7 @@ export default function WorksDashboardClient({
       title: "Actions",
       key: "actions",
       width: "15%",
-      render: (_: any, record: any) => (
+      render: (_, record) => (
         <Button
           type="link"
           size="small"
@@ -180,7 +191,7 @@ export default function WorksDashboardClient({
     },
   ];
 
-  const dueColumnsData = [
+  const dueColumnsData: TableColumnsType<DueWork> = [
     {
       title: "Title",
       dataIndex: "title",
@@ -193,7 +204,11 @@ export default function WorksDashboardClient({
       key: "days_remaining",
       width: "15%",
       render: (days: number) => (
-        <span style={{ color: days < 7 ? "#f5222d" : days < 14 ? "#faad14" : "#52c41a" }}>
+        <span
+          style={{
+            color: days < 7 ? "#f5222d" : days < 14 ? "#faad14" : "#52c41a",
+          }}
+        >
           {days} days
         </span>
       ),
@@ -213,7 +228,7 @@ export default function WorksDashboardClient({
       title: "Actions",
       key: "actions",
       width: "15%",
-      render: (_: any, record: any) => (
+      render: (_, record) => (
         <Button
           type="link"
           size="small"
@@ -357,7 +372,11 @@ export default function WorksDashboardClient({
                   <Tooltip />
                   <Legend />
                   <Bar dataKey="works" fill="#1890ff" name="Total Works" />
-                  <Bar dataKey="completion" fill="#52c41a" name="Completion %" />
+                  <Bar
+                    dataKey="completion"
+                    fill="#52c41a"
+                    name="Completion %"
+                  />
                   <Bar dataKey="delayed" fill="#f5222d" name="Delayed" />
                 </BarChart>
               </ResponsiveContainer>
@@ -369,7 +388,10 @@ export default function WorksDashboardClient({
       {/* Priority Works */}
       <Row gutter={[16, 16]} className="mb-6">
         <Col xs={24}>
-          <Card title="High Priority Works" extra={<span>{dashboardData.priority_works.length} works</span>}>
+          <Card
+            title="High Priority Works"
+            extra={<span>{dashboardData.priority_works.length} works</span>}
+          >
             {dashboardData.priority_works.length === 0 ? (
               <Empty description="No priority works" />
             ) : (
@@ -387,7 +409,10 @@ export default function WorksDashboardClient({
       {/* Works Due Soon */}
       <Row gutter={[16, 16]}>
         <Col xs={24}>
-          <Card title="Works Due Soon" extra={<span>{dashboardData.works_due_soon.length} works</span>}>
+          <Card
+            title="Works Due Soon"
+            extra={<span>{dashboardData.works_due_soon.length} works</span>}
+          >
             {dashboardData.works_due_soon.length === 0 ? (
               <Empty description="No works due soon" />
             ) : (

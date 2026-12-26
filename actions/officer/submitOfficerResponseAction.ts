@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { sendComplaintResolvedSms } from "@/lib/sms";
 import { getOfficerAssignmentByTokenAction } from "./getOfficerAssignmentByTokenAction";
 import {
   SubmitOfficerResponseInput,
@@ -9,15 +10,24 @@ import {
 
 function getNextStatuses(type: SubmitOfficerResponseInput["type"]) {
   if (type === "RESOLVED") {
-    return { assignmentStatus: "RESOLVED", complaintStatus: "RESOLVED" } as const;
+    return {
+      assignmentStatus: "RESOLVED",
+      complaintStatus: "RESOLVED",
+    } as const;
   }
 
   if (type === "QUERY") {
-    return { assignmentStatus: "QUERY", complaintStatus: "QUERY_RAISED" } as const;
+    return {
+      assignmentStatus: "QUERY",
+      complaintStatus: "QUERY_RAISED",
+    } as const;
   }
 
   if (type === "REJECTED") {
-    return { assignmentStatus: "REJECTED", complaintStatus: "REJECTED" } as const;
+    return {
+      assignmentStatus: "REJECTED",
+      complaintStatus: "REJECTED",
+    } as const;
   }
 
   return {
@@ -51,6 +61,17 @@ export async function submitOfficerResponseAction(
       select: {
         id: true,
         complaintId: true,
+        complaint: {
+          select: {
+            status: true,
+            subcategory: {
+              select: { name: true },
+            },
+            user: {
+              select: { mobile: true },
+            },
+          },
+        },
       },
     });
 
@@ -100,6 +121,35 @@ export async function submitOfficerResponseAction(
         },
       });
     });
+
+    if (
+      payload.type === "RESOLVED" &&
+      assignment.complaint.status !== "RESOLVED"
+    ) {
+      const complaintReference = `COMP-${String(assignment.complaintId).padStart(6, "0")}`;
+      const subject = assignment.complaint.subcategory.name;
+      const smsResult = await sendComplaintResolvedSms(
+        assignment.complaint.user.mobile,
+        subject,
+        complaintReference,
+      );
+
+      await prisma.sms_log.create({
+        data: {
+          mobile: assignment.complaint.user.mobile,
+          message: `Hi! Your request regarding ${subject} (ID:${complaintReference}) has been marked as resolved. If the issue persists, you may reopen it at: https://sevamesirsa.com/ - Seva Me Sirsa.`,
+          messageId: smsResult.messageId,
+          status: smsResult.ok ? "SENT" : "FAILED",
+          errorMsg: smsResult.error,
+          type: "COMPLAINT_RESOLVED",
+          metadata: JSON.stringify({
+            complaintId: assignment.complaintId,
+            complaintReference,
+            assignmentId: assignment.id,
+          }),
+        },
+      });
+    }
 
     // refresh officer cookie/session for token-based direct access
     await getOfficerAssignmentByTokenAction(token);

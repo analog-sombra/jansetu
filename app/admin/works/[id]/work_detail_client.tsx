@@ -554,7 +554,7 @@ export default function WorkDetailClient({
 
       {error && (
         <Alert
-          message="Error"
+          title="Error"
           description={error}
           type="error"
           closable

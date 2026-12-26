@@ -95,7 +95,7 @@ export default function CreateWorkClient({
       <Card title="Create New Work" className="max-w-4xl mx-auto">
         {error && (
           <Alert
-            message="Error"
+            title="Error"
             description={error}
             type="error"
             closable

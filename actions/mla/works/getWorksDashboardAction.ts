@@ -33,70 +33,29 @@ export async function getWorksDashboardAction(): Promise<GetWorksDashboardResult
       }
     }
 
-    // Parallel queries for better performance
-    const [summary, budget, departments, wards, priorityWorks, dueWorks, recentWorks] = await Promise.all([
-      // Query 1: Status summary
+    const [summary, budget, departmentGroups] = await Promise.all([
       prisma.work.groupBy({
         by: ["status"],
         _count: true,
         where: whereClause,
       }),
-
-      // Query 2: Budget totals
       prisma.work.aggregate({
         _sum: { approved_budget: true, utilized_budget: true },
         where: whereClause,
       }),
+      prisma.work.groupBy({
+        by: ["departmentId", "status"],
+        _count: true,
+        where: whereClause,
+      }),
+    ]);
 
-      // Query 3: Department metrics
-      (async () => {
-        const deptWorks = await prisma.work.findMany({
-          where: whereClause,
-          select: {
-            id: true,
-            departmentId: true,
-            department: { select: { id: true, name: true } },
-            status: true,
-          },
-        });
-
-        const deptMap: Record<
-          number,
-          { id: number; name: string; total: number; completed: number }
-        > = {};
-
-        deptWorks.forEach((work) => {
-          if (!deptMap[work.departmentId]) {
-            deptMap[work.departmentId] = {
-              id: work.departmentId,
-              name: work.department.name,
-              total: 0,
-              completed: 0,
-            };
-          }
-          deptMap[work.departmentId].total++;
-          if (work.status === WORKSTATUS.COMPLETED) {
-            deptMap[work.departmentId].completed++;
-          }
-        });
-
-        return Object.values(deptMap).map((dept) => ({
-          department_id: dept.id,
-          department_name: dept.name,
-          work_count: dept.total,
-          completion_rate: dept.total > 0 ? (dept.completed / dept.total) * 100 : 0,
-          delayed_count: 0, // TODO: Calculate delayed
-        }));
-      })(),
-
-      // Query 4: Ward distribution
+    const [wards, priorityWorks, dueWorks] = await Promise.all([
       prisma.work.groupBy({
         by: ["wardId"],
         _count: true,
         where: { ...whereClause, wardId: { not: null } },
       }),
-
-      // Query 5: Priority works (HIGH priority)
       prisma.work.findMany({
         where: whereClause,
         select: {
@@ -109,8 +68,6 @@ export async function getWorksDashboardAction(): Promise<GetWorksDashboardResult
         orderBy: { priority: "desc" },
         take: 10,
       }),
-
-      // Query 6: Works due soon
       prisma.work.findMany({
         where: {
           ...whereClause,
@@ -128,20 +85,59 @@ export async function getWorksDashboardAction(): Promise<GetWorksDashboardResult
         orderBy: { target_completion_date: "asc" },
         take: 10,
       }),
-
-      // Query 7: Recent works
-      prisma.work.findMany({
-        where: whereClause,
-        include: {
-          department: { select: { id: true, name: true } },
-          ward: { select: { id: true, name: true } },
-          created_by_user: { select: { id: true, name: true } },
-          approved_by_user: { select: { id: true, name: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }),
     ]);
+
+    const departmentIds = [...new Set(departmentGroups.map((item) => item.departmentId))];
+    const wardIds = wards.flatMap((item) => item.wardId === null ? [] : [item.wardId]);
+    const [departments, wardRows] = await Promise.all([
+      departmentIds.length > 0
+        ? prisma.department.findMany({
+            where: { id: { in: departmentIds } },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+      wardIds.length > 0
+        ? prisma.ward.findMany({
+            where: { id: { in: wardIds } },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const departmentMetrics = new Map<
+      number,
+      { total: number; completed: number }
+    >();
+
+    departmentGroups.forEach((item) => {
+      const current = departmentMetrics.get(item.departmentId) ?? {
+        total: 0,
+        completed: 0,
+      };
+      current.total += item._count;
+      if (item.status === WORKSTATUS.COMPLETED) {
+        current.completed += item._count;
+      }
+      departmentMetrics.set(item.departmentId, current);
+    });
+
+    const departmentNames = new Map(
+      departments.map((department) => [department.id, department.name]),
+    );
+    const departmentData = departmentIds.map((departmentId) => {
+      const metrics = departmentMetrics.get(departmentId) ?? {
+        total: 0,
+        completed: 0,
+      };
+      return {
+        department_id: departmentId,
+        department_name: departmentNames.get(departmentId) ?? "Unknown",
+        work_count: metrics.total,
+        completion_rate:
+          metrics.total > 0 ? (metrics.completed / metrics.total) * 100 : 0,
+        delayed_count: 0,
+      };
+    });
 
     // Build status summary
     const statusMap: Record<string, number> = {
@@ -161,21 +157,42 @@ export async function getWorksDashboardAction(): Promise<GetWorksDashboardResult
       statusMap.total_works += item._count;
     });
 
-    // Build ward distribution
-    const wardData = await Promise.all(
-      wards.map(async (item) => {
-        if (!item.wardId) return null;
-        const ward = await prisma.ward.findUnique({
-          where: { id: item.wardId },
-          select: { id: true, name: true },
-        });
-        return {
-          ward_id: item.wardId,
-          ward_name: ward?.name || "Unknown",
-          work_count: item._count,
-        } as WardDistribution;
-      })
-    );
+    const wardNames = new Map(wardRows.map((ward) => [ward.id, ward.name]));
+    const wardData = wards.flatMap((item): WardDistribution[] => {
+      if (item.wardId === null) {
+        return [];
+      }
+      return [{
+        ward_id: item.wardId,
+        ward_name: wardNames.get(item.wardId) ?? "Unknown",
+        work_count: item._count,
+      }];
+    });
+
+    const recentWorks = await prisma.work.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        status: true,
+        priority: true,
+        completion_percentage: true,
+        estimated_budget: true,
+        approved_budget: true,
+        utilized_budget: true,
+        start_date: true,
+        target_completion_date: true,
+        actual_completion_date: true,
+        created_from: true,
+        department: { select: { id: true, name: true } },
+        ward: { select: { id: true, name: true } },
+        created_by_user: { select: { id: true, name: true } },
+        approved_by_user: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    });
 
     // Format response
     const totalApprovedBudget = budget._sum.approved_budget
@@ -204,8 +221,8 @@ export async function getWorksDashboardAction(): Promise<GetWorksDashboardResult
           utilization_percentage:
             totalApprovedBudget > 0 ? (totalUtilizedBudget / totalApprovedBudget) * 100 : 0,
         },
-        department_metrics: departments,
-        ward_distribution: wardData.filter((w): w is WardDistribution => w !== null),
+        department_metrics: departmentData,
+        ward_distribution: wardData,
         priority_works: priorityWorks.map((work) => ({
           id: work.id,
           title: work.title,

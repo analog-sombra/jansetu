@@ -8,6 +8,7 @@ import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { attachComplaintToCluster } from "@/lib/complaintCluster";
 import { getComplaintPriority } from "@/lib/complaintPriority";
+import { sendComplaintCreatedSms } from "@/lib/sms";
 
 type AddComplaintActionInput = {
   categoryId: number;
@@ -314,6 +315,32 @@ export async function addComplaintAction(
         clusterComplaintCount,
       };
     });
+
+    const complaintReference = `COMP-${String(complaint.id).padStart(6, "0")}`;
+    const smsResult = await sendComplaintCreatedSms(
+      user.mobile,
+      subcategoryRecord.name,
+      complaintReference,
+    );
+
+    try {
+      await prisma.sms_log.create({
+        data: {
+          mobile: user.mobile,
+          message: `We've received your request regarding ${subcategoryRecord.name}. Your reference ID is ${complaintReference}. You can track its progress here: https://sevamesirsa.com/ - Seva Me Sirsa.`,
+          messageId: smsResult.messageId,
+          status: smsResult.ok ? "SENT" : "FAILED",
+          errorMsg: smsResult.error,
+          type: "COMPLAINT_CREATED",
+          metadata: JSON.stringify({
+            complaintId: complaint.id,
+            complaintReference,
+          }),
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log complaint confirmation SMS:", error);
+    }
 
     return {
       ok: true,

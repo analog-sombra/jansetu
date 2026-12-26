@@ -161,12 +161,17 @@ export default function CampNewComplaintForm() {
 
   const selectedCategoryIdRaw = useWatch({ control: methods.control, name: "categoryId" });
   const selectedSubcategoryIdRaw = useWatch({ control: methods.control, name: "subcategoryId" });
+  const selectedSublocalityIdRaw = useWatch({
+    control: methods.control,
+    name: "sublocalityId",
+  });
   const watchedName = useWatch({ control: methods.control, name: "name" });
   const watchedAddress = useWatch({ control: methods.control, name: "address" });
   const watchedVoterId = useWatch({ control: methods.control, name: "voterId" });
   
   const selectedCategoryId: string = String(selectedCategoryIdRaw || "0");
   const selectedSubcategoryId: string = String(selectedSubcategoryIdRaw || "0");
+  const selectedSublocalityId: string = String(selectedSublocalityIdRaw || "0");
   const citizenMissingBasicInfo =
     citizenFound === true &&
     (!(watchedName ?? "").trim() ||
@@ -353,31 +358,36 @@ export default function CampNewComplaintForm() {
   }
 
   function pickLocation() {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setAlert({ type: "error", text: t("newComplaint.error.geoUnsupported") });
+    const selectedSublocality = sublocalities.find(
+      (sublocality) => sublocality.id === Number(selectedSublocalityId),
+    );
+
+    if (!selectedSublocality) {
+      setAlert({ type: "error", text: "Please select a sublocality first." });
       return;
     }
 
+    const { latitude, longitude } = selectedSublocality;
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      setAlert({
+        type: "error",
+        text: "Latitude and longitude are not available for the selected sublocality.",
+      });
+      return;
+    }
+
+    setValue("lat", Number(latitude).toFixed(6), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setValue("lng", Number(longitude).toFixed(6), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     setAlert(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setValue("lat", position.coords.latitude.toFixed(6), {
-          shouldValidate: true,
-          shouldDirty: true,
-        });
-        setValue("lng", position.coords.longitude.toFixed(6), {
-          shouldValidate: true,
-          shouldDirty: true,
-        });
-      },
-      () => {
-        setAlert({ type: "error", text: t("newComplaint.error.geoDetect") });
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-      },
-    );
   }
 
   async function lookupCitizen() {

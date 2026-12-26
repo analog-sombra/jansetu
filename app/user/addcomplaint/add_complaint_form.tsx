@@ -2,7 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { InboxOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Divider, Spin, Typography, Upload } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Divider,
+  Empty,
+  Image,
+  Modal,
+  Spin,
+  Typography,
+  Upload,
+} from "antd";
 import type { UploadFile, UploadProps } from "antd";
 import type { RcFile } from "antd/es/upload/interface";
 import { FormProvider, Resolver, useForm, useWatch } from "react-hook-form";
@@ -52,6 +63,10 @@ export default function AddComplaintForm() {
   const [loadingLocalities, setLoadingLocalities] = useState(true);
   const [loadingSublocalities, setLoadingSublocalities] = useState(true);
   const [mediaFiles, setMediaFiles] = useState<UploadFile[]>([]);
+  const [previewImage, setPreviewImage] = useState<{
+    name: string;
+    url: string;
+  } | null>(null);
 
   const methods = useForm<complaintValidationForm>({
     defaultValues: {
@@ -99,7 +114,20 @@ export default function AddComplaintForm() {
     fileList: mediaFiles,
     disabled: submitting,
     showUploadList: {
-      showPreviewIcon: false,
+      showPreviewIcon: true,
+    },
+    onPreview: (file) => {
+      if (!file.originFileObj) {
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setPreviewImage({ name: file.name, url: reader.result });
+        }
+      };
+      reader.readAsDataURL(file.originFileObj);
     },
     beforeUpload: (file) => {
       if (!file.type.startsWith("image/")) {
@@ -159,29 +187,50 @@ export default function AddComplaintForm() {
 
         if (!disposed) {
           if (categoriesResult.ok) {
-            setCategories(categoriesResult.categories);
+            const categoryRows = Array.isArray(categoriesResult.categories)
+              ? categoriesResult.categories
+              : [];
+            setCategories(categoryRows);
 
             // Set default category and subcategory
-            if (categoriesResult.categories.length > 0) {
-              const firstCategory = categoriesResult.categories[0];
+            if (categoryRows.length > 0) {
+              const firstCategory = categoryRows[0];
               setValue("categoryId", String(firstCategory.id));
               if (firstCategory.subcategories.length > 0) {
                 setValue(
                   "subcategoryId",
                   String(firstCategory.subcategories[0].id),
                 );
+              } else {
+                setValue("subcategoryId", "0");
               }
+            } else {
+              setValue("categoryId", "0");
+              setValue("subcategoryId", "0");
             }
           }
 
           if (localitiesResult.ok) {
-            setLocalities(localitiesResult.localities);
+            const localityRows = Array.isArray(localitiesResult.localities)
+              ? localitiesResult.localities
+              : [];
+            setLocalities(localityRows);
 
             // Set default locality
-            if (localitiesResult.localities.length > 0) {
-              setValue("localityId", String(localitiesResult.localities[0].id));
+            if (localityRows.length > 0) {
+              setValue("localityId", String(localityRows[0].id));
+            } else {
+              setValue("localityId", "0");
             }
           }
+        }
+      } catch {
+        if (!disposed) {
+          setCategories([]);
+          setLocalities([]);
+          setValue("categoryId", "0");
+          setValue("subcategoryId", "0");
+          setValue("localityId", "0");
         }
       } finally {
         if (!disposed) {
@@ -204,7 +253,14 @@ export default function AddComplaintForm() {
 
     async function loadSublocalities() {
       const localityId = Number(selectedLocalityId);
-      if (localityId === 0) return;
+      if (localityId === 0) {
+        if (!disposed) {
+          setSublocalities([]);
+          setValue("sublocalityId", "0");
+          setLoadingSublocalities(false);
+        }
+        return;
+      }
 
       setLoadingSublocalities(true);
       try {
@@ -212,15 +268,23 @@ export default function AddComplaintForm() {
 
         if (!disposed) {
           if (result.ok) {
-            setSublocalities(result.sublocalities);
+            const sublocalityRows = Array.isArray(result.sublocalities)
+              ? result.sublocalities
+              : [];
+            setSublocalities(sublocalityRows);
 
             // Set default sublocality for the selected locality
-            if (result.sublocalities.length > 0) {
-              setValue("sublocalityId", String(result.sublocalities[0].id));
+            if (sublocalityRows.length > 0) {
+              setValue("sublocalityId", String(sublocalityRows[0].id));
             } else {
               setValue("sublocalityId", "0");
             }
           }
+        }
+      } catch {
+        if (!disposed) {
+          setSublocalities([]);
+          setValue("sublocalityId", "0");
         }
       } finally {
         if (!disposed) {
@@ -263,6 +327,8 @@ export default function AddComplaintForm() {
       label: sublocality.name,
     }),
   );
+  const hasRequiredReferenceData =
+    categories.length > 0 && localities.length > 0;
 
   useEffect(() => {
     if (!selectedCategoryObj) return;
@@ -376,50 +442,29 @@ export default function AddComplaintForm() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto" }}>
-      <div
-        style={{
-          background: "linear-gradient(135deg, #12294a 0%, #1a3c6e 100%)",
-          borderRadius: "6px 6px 0 0",
-          padding: "24px 28px",
-        }}
-      >
+    <div className="mx-auto max-w-180">
+      <div className="rounded-t-md bg-[linear-gradient(135deg,#12294a_0%,#1a3c6e_100%)] px-7 py-6">
         <Title
           level={4}
-          style={{ color: "#fff", margin: 0, letterSpacing: "0.02em" }}
+          className="m-0 text-white tracking-[0.02em]"
         >
           {t("newComplaint.title")}
         </Title>
-        <Text
-          style={{
-            color: "rgba(255,255,255,0.65)",
-            fontSize: 12,
-            display: "block",
-            marginTop: 4,
-          }}
-        >
+        <Text className="mt-1 block text-xs text-white/65!">
           {t("newComplaint.subtitle")}{" "}
-          <Text style={{ color: "#FF9933" }}>*</Text>
+          <Text className="text-[#FF9933]!">*</Text>
         </Text>
       </div>
 
       <Card
-        style={{
-          borderRadius: "0 0 6px 6px",
-          borderTop: 0,
-          boxShadow: "0 8px 32px rgba(0,0,0,0.10)",
-        }}
+        className="rounded-b-md border-t-0 shadow-[0_8px_32px_rgba(0,0,0,0.10)]"
       >
         {loadingCategories || loadingLocalities || loadingSublocalities ? (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              padding: "40px 0",
-            }}
-          >
+          <div className="flex justify-center py-10">
             <Spin size="large" description="Loading data..." />
           </div>
+        ) : !hasRequiredReferenceData ? (
+          <Empty description="No complaint categories or localities available" />
         ) : (
           <>
             {alert && (
@@ -428,10 +473,30 @@ export default function AddComplaintForm() {
                 title={alert.text}
                 showIcon
                 closable
-                style={{ marginBottom: 24 }}
+                className="mb-6"
                 onClose={() => setAlert(null)}
               />
             )}
+
+            {selectedCategoryObj &&
+              selectedCategoryObj.subcategories.length === 0 && (
+                <Alert
+                  type="info"
+                  showIcon
+                  className="mb-6"
+                  title="No subcategories available for the selected category"
+                />
+              )}
+
+            {Number(selectedLocalityId) > 0 &&
+              sublocalities.length === 0 && (
+                <Alert
+                  type="info"
+                  showIcon
+                  className="mb-6"
+                  title="No sublocalities available for the selected locality"
+                />
+              )}
 
             <FormProvider {...methods}>
               <form onSubmit={handleSubmit(onSubmit, onFormError)}>
@@ -501,19 +566,19 @@ export default function AddComplaintForm() {
 
                 <Divider
                   plain
-                  style={{ fontSize: 13, color: "#888", margin: "4px 0 16px" }}
+                  className="mb-4! mt-1! text-[13px] text-[#888]"
                 >
                   Complaint Images
                 </Divider>
 
-                <div style={{ marginBottom: 16 }}>
+                <div className="mb-4">
                   <Dragger
                     {...uploadProps}
                     listType="picture"
                     maxCount={MAX_IMAGE_COUNT}
                   >
                     <p className="ant-upload-drag-icon">
-                      <InboxOutlined style={{ color: "#1a3c6e" }} />
+                      <InboxOutlined className="text-[#1a3c6e]" />
                     </p>
                     <p className="ant-upload-text">
                       Click or drag images to this area to upload
@@ -523,21 +588,14 @@ export default function AddComplaintForm() {
                       smaller.
                     </p>
                   </Dragger>
-                  <Text
-                    style={{
-                      color: "#666",
-                      fontSize: 12,
-                      display: "block",
-                      marginTop: 6,
-                    }}
-                  >
+                  <Text className="mt-1.5 block text-xs text-[#666]!">
                     {mediaFiles.length}/{MAX_IMAGE_COUNT} selected
                   </Text>
                 </div>
 
                 <Divider
                   plain
-                  style={{ fontSize: 13, color: "#888", margin: "4px 0 16px" }}
+                  className="mb-4! mt-1! text-[13px] text-[#888]"
                 >
                   {t("newComplaint.gps")}
                 </Divider>
@@ -567,31 +625,21 @@ export default function AddComplaintForm() {
                       size="medium"
                       icon={<span>📍</span>}
                       onClick={pickLocation}
-                      style={{
-                        borderColor: "#1a3c6e",
-                        color: "#1a3c6e",
-                        fontWeight: 600,
-                      }}
+                      className="border-[#1a3c6e]! text-[#1a3c6e]! font-semibold"
                     >
                       {t("newComplaint.autoDetect")}
                     </Button>
                   </div>
                 </div>
 
-                <div style={{ marginTop: 8 }}>
+                <div className="mt-2">
                   <Button
                     type="primary"
                     size="large"
                     block
                     htmlType="submit"
                     loading={submitting}
-                    style={{
-                      background: "#1a3c6e",
-                      borderColor: "#1a3c6e",
-                      height: 46,
-                      fontWeight: 700,
-                      fontSize: 15,
-                    }}
+                    className="h-11.5! border-[#1a3c6e]! bg-[#1a3c6e]! text-[15px] font-bold"
                   >
                     {t("newComplaint.submit")}
                   </Button>
@@ -601,6 +649,23 @@ export default function AddComplaintForm() {
           </>
         )}
       </Card>
+
+      <Modal
+        open={Boolean(previewImage)}
+        title={previewImage?.name}
+        footer={null}
+        centered
+        onCancel={() => setPreviewImage(null)}
+      >
+        {previewImage && (
+          <Image
+            src={previewImage.url}
+            alt={previewImage.name}
+            preview={false}
+            className="w-full object-contain"
+          />
+        )}
+      </Modal>
     </div>
   );
 }

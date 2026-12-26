@@ -66,9 +66,13 @@ function formatLabel(value: string) {
   return value.replaceAll("_", " ");
 }
 
-function makeWhatsAppLink(message: string) {
-  const phone = "9773356997";
-  return `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
+function makeWhatsAppLink(phone: string, message: string) {
+  const normalizedPhone = phone.replace(/\D/g, "").replace(/^0+/, "");
+  const internationalPhone = normalizedPhone.startsWith("91")
+    ? normalizedPhone
+    : `91${normalizedPhone}`;
+
+  return `https://wa.me/${internationalPhone}?text=${encodeURIComponent(message)}`;
 }
 
 export default function AdminComplaintDetailPage() {
@@ -464,13 +468,18 @@ export default function AdminComplaintDetailPage() {
   }
 
   function sendOfficerLinkOnWhatsApp() {
-    if (!assignedOfficerToken || !complaint) {
+    const assignedOfficer = complaint?.assignments.find(
+      (assignment) => assignment.token === assignedOfficerToken,
+    )?.officer;
+
+    if (!assignedOfficerToken || !complaint || !assignedOfficer?.phone) {
       return;
     }
 
     const message = [
       t("adminDetail.whatsapp.title"),
       "",
+      `Officer: ${assignedOfficer.name}`,
       `${t("adminDetail.whatsapp.complaintId")}: ${complaint.id}`,
       `${t("adminDetail.whatsapp.status")}: ${formatLabel(complaint.status)}`,
       `${t("adminDetail.whatsapp.category")}: ${complaint.category}`,
@@ -486,7 +495,11 @@ export default function AdminComplaintDetailPage() {
     ].join("\n");
     // `${t("adminDetail.assignmentToken")}: ${assignedOfficerToken}`,
 
-    window.open(makeWhatsAppLink(message), "_blank", "noopener,noreferrer");
+    window.open(
+      makeWhatsAppLink(assignedOfficer.phone, message),
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   if (loading) {

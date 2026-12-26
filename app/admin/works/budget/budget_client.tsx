@@ -143,7 +143,7 @@ export default function MlaBudgetClient({
           {error && (
             <Alert
               type="error"
-              message="Error"
+              title="Error"
               description={error}
               closable
               onClose={() => setError("")}

@@ -100,6 +100,7 @@ export async function getAdminComplaintDetailAction(
                   id: true,
                   name: true,
                   designation: true,
+                  phone: true,
                   department: {
                     select: { name: true, id: true },
                   },
@@ -119,6 +120,7 @@ export async function getAdminComplaintDetailAction(
                           id: true,
                           name: true,
                           designation: true,
+                          phone: true,
                           department: {
                             select: { name: true, id: true },
                           },
@@ -142,6 +144,7 @@ export async function getAdminComplaintDetailAction(
                   id: true,
                   name: true,
                   designation: true,
+                  phone: true,
                   department: {
                     select: { name: true, id: true },
                   },
@@ -171,6 +174,7 @@ export async function getAdminComplaintDetailAction(
           id: true,
           name: true,
           designation: true,
+          phone: true,
           department: {
             select: { id: true, name: true },
           },

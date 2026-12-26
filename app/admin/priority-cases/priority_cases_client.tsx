@@ -150,7 +150,7 @@ export default function PriorityCasesClient({
         <Alert
           type="error"
           showIcon
-          message={initialError}
+          title={initialError}
           style={{ marginBottom: 16 }}
         />
       )}

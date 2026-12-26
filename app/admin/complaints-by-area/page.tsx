@@ -19,7 +19,13 @@ import {
   Tabs,
   Modal,
 } from "antd";
-import { ArrowLeftOutlined, EnvironmentOutlined, FilterOutlined, FilePdfOutlined, DownloadOutlined } from "@ant-design/icons";
+import {
+  ArrowLeftOutlined,
+  EnvironmentOutlined,
+  FilterOutlined,
+  FilePdfOutlined,
+  DownloadOutlined,
+} from "@ant-design/icons";
 import {
   getComplaintsByAreaAction,
   type ComplaintsByAreaGroup,
@@ -43,13 +49,21 @@ const statusColors: Record<string, string> = {
 
 export default function ComplaintsByAreaPage() {
   const router = useRouter();
-  const [groupingType, setGroupingType] = useState<"area" | "subcategory">("area");
-  const [complaintsByArea, setComplaintsByArea] = useState<ComplaintsByAreaGroup[]>([]);
-  const [complaintsBySubcategory, setComplaintsBySubcategory] = useState<ComplaintsBySubcategoryGroup[]>([]);
+  const [groupingType, setGroupingType] = useState<"area" | "subcategory">(
+    "area",
+  );
+  const [complaintsByArea, setComplaintsByArea] = useState<
+    ComplaintsByAreaGroup[]
+  >([]);
+  const [complaintsBySubcategory, setComplaintsBySubcategory] = useState<
+    ComplaintsBySubcategoryGroup[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [noticeModalVisible, setNoticeModalVisible] = useState(false);
-  const [selectedGroupName, setSelectedGroupName] = useState<string | null>(null);
+  const [selectedGroupName, setSelectedGroupName] = useState<string | null>(
+    null,
+  );
   const [letterContent, setLetterContent] = useState("");
   const letterRef = useRef<HTMLDivElement>(null);
 
@@ -68,7 +82,9 @@ export default function ComplaintsByAreaPage() {
           const filteredArea = areaResult.data
             .map((group) => ({
               ...group,
-              complaints: group.complaints.filter((c) => c.status === "IN_PROGRESS"),
+              complaints: group.complaints.filter(
+                (c) => c.status === "IN_PROGRESS",
+              ),
             }))
             .filter((group) => group.complaints.length > 0);
           setComplaintsByArea(filteredArea);
@@ -81,7 +97,9 @@ export default function ComplaintsByAreaPage() {
           const filteredSubcategory = subcategoryResult.data
             .map((group) => ({
               ...group,
-              complaints: group.complaints.filter((c) => c.status === "IN_PROGRESS"),
+              complaints: group.complaints.filter(
+                (c) => c.status === "IN_PROGRESS",
+              ),
             }))
             .filter((group) => group.complaints.length > 0);
           setComplaintsBySubcategory(filteredSubcategory);
@@ -89,7 +107,9 @@ export default function ComplaintsByAreaPage() {
           setError(subcategoryResult.error);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load complaints");
+        setError(
+          err instanceof Error ? err.message : "Failed to load complaints",
+        );
       } finally {
         setLoading(false);
       }
@@ -147,13 +167,7 @@ export default function ComplaintsByAreaPage() {
       width: "10%",
       render: (priority: number) => (
         <Tag
-          color={
-            priority >= 75
-              ? "red"
-              : priority >= 50
-                ? "orange"
-                : "green"
-          }
+          color={priority >= 75 ? "red" : priority >= 50 ? "orange" : "green"}
         >
           {priority}
         </Tag>
@@ -163,7 +177,12 @@ export default function ComplaintsByAreaPage() {
       title: "Citizen",
       key: "citizen",
       width: "20%",
-      render: (_: unknown, record: ComplaintsByAreaGroup["complaints"][0] | ComplaintsBySubcategoryGroup["complaints"][0]) => (
+      render: (
+        _: unknown,
+        record:
+          | ComplaintsByAreaGroup["complaints"][0]
+          | ComplaintsBySubcategoryGroup["complaints"][0],
+      ) => (
         <div>
           <div className="font-medium">{record.user.name || "N/A"}</div>
           <div className="text-xs text-gray-500">{record.user.mobile}</div>
@@ -182,7 +201,7 @@ export default function ComplaintsByAreaPage() {
   function generateGroupDraftNotice(
     groupName: string,
     groupType: "area" | "subcategory",
-    complaints: Array<Record<string, unknown>>
+    complaints: Array<Record<string, unknown>>,
   ): string {
     const date = new Date().toLocaleDateString("en-IN", {
       weekday: "long",
@@ -194,12 +213,15 @@ export default function ComplaintsByAreaPage() {
     const complaintsList = complaints
       .map(
         (complaint: Record<string, unknown>) =>
-          `${complaint.id}. ${complaint.category || "General"} / ${complaint.subcategory || "General"} - ${complaint.area || "Unspecified"} (${(complaint.user as Record<string, unknown>)?.name}, ${(complaint.user as Record<string, unknown>)?.mobile})`
+          `${complaint.id}. ${complaint.category || "General"} / ${complaint.subcategory || "General"} - ${complaint.area || "Unspecified"} (${(complaint.user as Record<string, unknown>)?.name}, ${(complaint.user as Record<string, unknown>)?.mobile})`,
       )
       .join("\n");
 
     const totalComplaints = complaints.length;
-    const affectedCitizens = complaints.reduce((sum, c) => sum + ((c.affectedCitizensCount as number) || 0), 0);
+    const affectedCitizens = complaints.reduce(
+      (sum, c) => sum + ((c.affectedCitizensCount as number) || 0),
+      0,
+    );
 
     return `
 Shri Manjinder Singh Sirsa
@@ -217,7 +239,9 @@ Status: IN_PROGRESS
 TO THE CONCERNED AUTHORITY,
 
 This is to bring to your urgent notice that the above-mentioned group of ${totalComplaints} complaints ${
-      groupType === "area" ? `in the area "${groupName}"` : `in the subcategory "${groupName}"`
+      groupType === "area"
+        ? `in the area "${groupName}"`
+        : `in the subcategory "${groupName}"`
     } are currently marked as IN_PROGRESS. These complaints require immediate attention and resolution.
 
 COMPLAINTS INCLUDED IN THIS NOTICE:
@@ -256,7 +280,7 @@ Government of Delhi- NCT
   function openDraftNoticeModal(
     groupName: string,
     groupType: "area" | "subcategory",
-    complaints: Array<Record<string, unknown>>
+    complaints: Array<Record<string, unknown>>,
   ) {
     const letter = generateGroupDraftNotice(groupName, groupType, complaints);
     setSelectedGroupName(groupName);
@@ -330,7 +354,7 @@ Government of Delhi- NCT
       {error && (
         <Alert
           type="error"
-          message="Error"
+          title="Error"
           description={error}
           closable
           className="mb-4"
@@ -356,8 +380,14 @@ Government of Delhi- NCT
             | Total Complaints:{" "}
             <strong>
               {groupingType === "area"
-                ? complaintsByArea.reduce((sum, g) => sum + g.totalComplaints, 0)
-                : complaintsBySubcategory.reduce((sum, g) => sum + g.totalComplaints, 0)}
+                ? complaintsByArea.reduce(
+                    (sum, g) => sum + g.totalComplaints,
+                    0,
+                  )
+                : complaintsBySubcategory.reduce(
+                    (sum, g) => sum + g.totalComplaints,
+                    0,
+                  )}
             </strong>
           </p>
         </div>
@@ -378,7 +408,11 @@ Government of Delhi- NCT
               complaintsByArea.length === 0 ? (
                 <Empty description="No complaints found" />
               ) : (
-                <Space direction="vertical" style={{ width: "100%" }} size="large">
+                <Space
+                  direction="vertical"
+                  style={{ width: "100%" }}
+                  size="large"
+                >
                   {complaintsByArea.map((group, index) => (
                     <Card
                       key={index}
@@ -401,7 +435,13 @@ Government of Delhi- NCT
                                   width: "100%",
                                 }}
                               >
-                                <div style={{ fontWeight: 700, color: "#1a3c6e", minWidth: 200 }}>
+                                <div
+                                  style={{
+                                    fontWeight: 700,
+                                    color: "#1a3c6e",
+                                    minWidth: 200,
+                                  }}
+                                >
                                   {group.area}
                                 </div>
                                 <Row gutter={16} style={{ flex: 1 }}>
@@ -409,42 +449,60 @@ Government of Delhi- NCT
                                     <Statistic
                                       title="Total Complaints"
                                       value={group.totalComplaints}
-                                      valueStyle={{ color: "#1a3c6e", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#1a3c6e",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Resolved"
                                       value={group.resolvedCount}
-                                      valueStyle={{ color: "#16a34a", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#16a34a",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Pending"
                                       value={group.pendingCount}
-                                      valueStyle={{ color: "#faad14", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#faad14",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="In Progress"
                                       value={group.inProgressCount}
-                                      valueStyle={{ color: "#2563eb", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#2563eb",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Avg Priority"
                                       value={group.averagePriority}
-                                      valueStyle={{ color: "#e07b00", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#e07b00",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Affected Citizens"
                                       value={group.affectedCitizens}
-                                      valueStyle={{ color: "#7c3aed", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#7c3aed",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                 </Row>
@@ -457,7 +515,13 @@ Government of Delhi- NCT
                                     type="primary"
                                     size="small"
                                     icon={<FilePdfOutlined />}
-                                    onClick={() => openDraftNoticeModal(group.area, "area", group.complaints)}
+                                    onClick={() =>
+                                      openDraftNoticeModal(
+                                        group.area,
+                                        "area",
+                                        group.complaints,
+                                      )
+                                    }
                                     style={{
                                       background: "#dc2626",
                                       borderColor: "#dc2626",
@@ -469,9 +533,17 @@ Government of Delhi- NCT
                                   </Button>
                                 </div>
                                 <div style={{ marginBottom: 16 }}>
-                                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: 20,
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
                                     <div>
-                                      <span style={{ color: "#666", fontSize: 12 }}>
+                                      <span
+                                        style={{ color: "#666", fontSize: 12 }}
+                                      >
                                         Resolution Rate
                                       </span>
                                       <Progress
@@ -480,7 +552,9 @@ Government of Delhi- NCT
                                           group.totalComplaints === 0
                                             ? 0
                                             : Math.round(
-                                                (group.resolvedCount / group.totalComplaints) * 100,
+                                                (group.resolvedCount /
+                                                  group.totalComplaints) *
+                                                  100,
                                               )
                                         }
                                         width={60}
@@ -520,7 +594,11 @@ Government of Delhi- NCT
               complaintsBySubcategory.length === 0 ? (
                 <Empty description="No complaints found" />
               ) : (
-                <Space direction="vertical" style={{ width: "100%" }} size="large">
+                <Space
+                  direction="vertical"
+                  style={{ width: "100%" }}
+                  size="large"
+                >
                   {complaintsBySubcategory.map((group, index) => (
                     <Card
                       key={index}
@@ -544,7 +622,13 @@ Government of Delhi- NCT
                                 }}
                               >
                                 <div>
-                                  <div style={{ fontWeight: 700, color: "#7c3aed", minWidth: 200 }}>
+                                  <div
+                                    style={{
+                                      fontWeight: 700,
+                                      color: "#7c3aed",
+                                      minWidth: 200,
+                                    }}
+                                  >
                                     {group.subcategory}
                                   </div>
                                   <div style={{ fontSize: 12, color: "#666" }}>
@@ -556,42 +640,60 @@ Government of Delhi- NCT
                                     <Statistic
                                       title="Total Complaints"
                                       value={group.totalComplaints}
-                                      valueStyle={{ color: "#7c3aed", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#7c3aed",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Resolved"
                                       value={group.resolvedCount}
-                                      valueStyle={{ color: "#16a34a", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#16a34a",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Pending"
                                       value={group.pendingCount}
-                                      valueStyle={{ color: "#faad14", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#faad14",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="In Progress"
                                       value={group.inProgressCount}
-                                      valueStyle={{ color: "#2563eb", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#2563eb",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Avg Priority"
                                       value={group.averagePriority}
-                                      valueStyle={{ color: "#e07b00", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#e07b00",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                   <Col>
                                     <Statistic
                                       title="Affected Citizens"
                                       value={group.affectedCitizens}
-                                      valueStyle={{ color: "#7c3aed", fontSize: 16 }}
+                                      valueStyle={{
+                                        color: "#7c3aed",
+                                        fontSize: 16,
+                                      }}
                                     />
                                   </Col>
                                 </Row>
@@ -604,7 +706,13 @@ Government of Delhi- NCT
                                     type="primary"
                                     size="small"
                                     icon={<FilePdfOutlined />}
-                                    onClick={() => openDraftNoticeModal(group.subcategory, "subcategory", group.complaints)}
+                                    onClick={() =>
+                                      openDraftNoticeModal(
+                                        group.subcategory,
+                                        "subcategory",
+                                        group.complaints,
+                                      )
+                                    }
                                     style={{
                                       background: "#dc2626",
                                       borderColor: "#dc2626",
@@ -616,9 +724,17 @@ Government of Delhi- NCT
                                   </Button>
                                 </div>
                                 <div style={{ marginBottom: 16 }}>
-                                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: 20,
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
                                     <div>
-                                      <span style={{ color: "#666", fontSize: 12 }}>
+                                      <span
+                                        style={{ color: "#666", fontSize: 12 }}
+                                      >
                                         Resolution Rate
                                       </span>
                                       <Progress
@@ -627,7 +743,9 @@ Government of Delhi- NCT
                                           group.totalComplaints === 0
                                             ? 0
                                             : Math.round(
-                                                (group.resolvedCount / group.totalComplaints) * 100,
+                                                (group.resolvedCount /
+                                                  group.totalComplaints) *
+                                                  100,
                                               )
                                         }
                                         width={60}
@@ -703,7 +821,15 @@ Government of Delhi- NCT
             borderRadius: 4,
           }}
         >
-          <pre style={{ fontFamily: "Arial, sans-serif", fontSize: 12, lineHeight: 1.6, whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
+          <pre
+            style={{
+              fontFamily: "Arial, sans-serif",
+              fontSize: 12,
+              lineHeight: 1.6,
+              whiteSpace: "pre-wrap",
+              wordWrap: "break-word",
+            }}
+          >
             {letterContent}
           </pre>
         </div>

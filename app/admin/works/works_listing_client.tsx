@@ -194,7 +194,7 @@ export default function WorksListingClient({
 
         {error && (
           <Alert
-            message="Error"
+            title="Error"
             description={error}
             type="error"
             closable

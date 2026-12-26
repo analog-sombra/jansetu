@@ -209,9 +209,9 @@ export default function PrivacyPolicyPage() {
           </Paragraph>
           <div style={{ marginTop: 12 }}>
             <Text strong style={{ display: "block", marginBottom: 4 }}>Email:</Text>
-            <Text style={{ fontSize: 14 }}>mudassir.chouhan@gmail.com</Text>
+            <Text style={{ fontSize: 14 }}> sevamesirsa@gmail.com</Text>
             <Text strong style={{ display: "block", marginBottom: 4, marginTop: 8 }}>Phone:</Text>
-            <Text style={{ fontSize: 14 }}>7666664535</Text>
+            <Text style={{ fontSize: 14 }}>9654333549</Text>
           </div>
         </Card>
 

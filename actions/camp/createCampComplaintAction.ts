@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { attachComplaintToCluster } from "@/lib/complaintCluster";
 import { getComplaintPriority } from "@/lib/complaintPriority";
+import { sendComplaintCreatedSms } from "@/lib/sms";
 import {
   requireCampUser,
   validateCitizenInput,
@@ -40,7 +41,9 @@ export async function createCampComplaintAction(
   const complaintAddress = payload.complaint.complaintAddress.trim() || null;
   const affectedCitizensCount = Number(payload.complaint.affectedCitizensCount);
   const priority = getComplaintPriority(affectedCitizensCount);
-  const sublocalityId = payload.complaint.sublocalityId ? Number(payload.complaint.sublocalityId) : null;
+  const sublocalityId = payload.complaint.sublocalityId
+    ? Number(payload.complaint.sublocalityId)
+    : null;
   const lat = Number(payload.complaint.lat);
   const lng = Number(payload.complaint.lng);
 
@@ -160,7 +163,32 @@ export async function createCampComplaintAction(
         createdNewUser: !existingUser,
         clusterId: clusterId ?? "",
         clusterComplaintCount,
+        subcategoryName: subcategory.name,
       };
+    });
+
+    const complaintReference = `COMP-${String(result.complaintId).padStart(6, "0")}`;
+    const message = `We've received your request regarding ${result.subcategoryName}. Your reference ID is ${complaintReference}. You can track its progress here: https://sevamesirsa.com/ - Seva Me Sirsa.`;
+    const smsResult = await sendComplaintCreatedSms(
+      citizenMobile,
+      result.subcategoryName,
+      complaintReference,
+    );
+
+    await prisma.sms_log.create({
+      data: {
+        mobile: citizenMobile,
+        message,
+        messageId: smsResult.messageId,
+        status: smsResult.ok ? "SENT" : "FAILED",
+        errorMsg: smsResult.error,
+        type: "COMPLAINT_CREATED",
+        metadata: JSON.stringify({
+          complaintId: result.complaintId,
+          complaintReference,
+          createdBy: auth.user.id,
+        }),
+      },
     });
 
     return {
