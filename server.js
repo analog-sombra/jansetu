@@ -7,8 +7,8 @@ const next = require("next");
 const isDev = process.argv.includes("--dev");
 process.env.NODE_ENV = isDev ? "development" : "production";
 
-const hostname = process.env.HOST || "0.0.0.0";
-const port = Number.parseInt(process.env.PORT || "3000", 10);
+const hostname = process.env.HOST || "127.0.0.1";
+const port = Number.parseInt(process.env.PORT || "4061", 10);
 const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
 const app = next({ dev: isDev, hostname, port });
 const handle = app.getRequestHandler();
