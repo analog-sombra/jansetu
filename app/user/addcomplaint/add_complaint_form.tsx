@@ -446,7 +446,7 @@ export default function AddComplaintForm() {
       <div className="rounded-t-md bg-[linear-gradient(135deg,#12294a_0%,#1a3c6e_100%)] px-7 py-6">
         <Title
           level={4}
-          className="m-0 text-white tracking-[0.02em]"
+          className="m-0 text-white! tracking-[0.02em]"
         >
           {t("newComplaint.title")}
         </Title>

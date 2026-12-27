@@ -89,6 +89,13 @@ export function AppShell({ children, user }: AppShellProps) {
     pathname.startsWith("/adminlogin");
   const isHomePage = pathname === "/";
   const showPrivateNav = !isAuthPage && !isHomePage;
+  const canViewWalkthrough = [
+    "MLA",
+    "MLA_PA",
+    "CAMP_HEAD",
+    "MLA_SECRETARY",
+    "ADMIN",
+  ].includes(user?.role ?? "");
 
   function getNavLinks() {
     if (pathname.startsWith("/admin")) {
@@ -521,7 +528,7 @@ export function AppShell({ children, user }: AppShellProps) {
                     {t("shell.footerAccessibility")}
                   </Text>
                 </Link>
-                {pathname === "/" && (
+                {pathname === "/" && canViewWalkthrough && (
                   <a
                     href="/Seva%20Me%20Sirsa%20Walkthrough.pdf"
                     download="Seva Me Sirsa Walkthrough.pdf"
