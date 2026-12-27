@@ -22,6 +22,7 @@ import {
   getCampComplaintDetailAction,
   type CampComplaintDetail,
 } from "@/actions/camp";
+import { useLanguage } from "@/components/provider/language_provider";
 
 const { Title, Text } = Typography;
 
@@ -45,9 +46,14 @@ function isComplaintClosed(status: string) {
 export default function CampComplaintDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { language } = useLanguage();
   const [complaint, setComplaint] = useState<CampComplaintDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [translatedDescription, setTranslatedDescription] = useState<{
+    source: string;
+    text: string;
+  } | null>(null);
 
   const complaintId = Number(params.id);
 
@@ -83,6 +89,54 @@ export default function CampComplaintDetailPage() {
 
     void loadComplaint();
   }, [complaintId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const baseDescription = complaint?.description ?? "";
+
+    async function translateDescription() {
+      if (!baseDescription.trim()) return;
+
+      try {
+        const response = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: baseDescription,
+            targetLanguage: language,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) return;
+
+        const result = (await response.json()) as {
+          translatedText?: string;
+        };
+
+        if (!controller.signal.aborted) {
+          setTranslatedDescription({
+            source: baseDescription,
+            text: result.translatedText ?? baseDescription,
+          });
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") {
+          console.error("Failed to translate complaint description:", error);
+        }
+      }
+    }
+
+    void translateDescription();
+
+    return () => controller.abort();
+  }, [complaint?.description, language]);
+
+  const displayDescription =
+    translatedDescription &&
+    translatedDescription.source === complaint?.description
+      ? translatedDescription.text
+      : (complaint?.description ?? "");
 
   const allResponses = useMemo(() => {
     if (!complaint) {
@@ -310,7 +364,7 @@ export default function CampComplaintDetailPage() {
                   lineHeight: 1.7,
                 }}
               >
-                {complaint.description}
+                {displayDescription}
               </div>
 
               <Divider style={{ margin: "12px 0" }} />

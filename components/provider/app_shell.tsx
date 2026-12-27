@@ -521,6 +521,25 @@ export function AppShell({ children, user }: AppShellProps) {
                     {t("shell.footerAccessibility")}
                   </Text>
                 </Link>
+                {pathname === "/" && (
+                  <a
+                    href="/Seva%20Me%20Sirsa%20Walkthrough.pdf"
+                    download="Seva Me Sirsa Walkthrough.pdf"
+                  >
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{
+                        padding: 0,
+                        height: "auto",
+                        color: "rgba(255,255,255,0.5)",
+                        fontSize: 11,
+                      }}
+                    >
+                      {t("shell.footerHowToUse")}
+                    </Button>
+                  </a>
+                )}
               </Space>
             </div>
           </div>

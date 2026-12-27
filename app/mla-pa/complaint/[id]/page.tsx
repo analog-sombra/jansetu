@@ -77,7 +77,7 @@ function makeWhatsAppLink(phone: string, message: string) {
 
 export default function AdminComplaintDetailPage() {
   const params = useParams<{ id: string }>();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const [complaint, setComplaint] = useState<AdminComplaintDetail | null>(null);
   const [officers, setOfficers] = useState<AdminOfficerSummary[]>([]);
@@ -89,6 +89,10 @@ export default function AdminComplaintDetailPage() {
   const [convertToWorkModalOpen, setConvertToWorkModalOpen] = useState(false);
   const [convertingToWork, setConvertingToWork] = useState(false);
   const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null);
+  const [translatedDescription, setTranslatedDescription] = useState<{
+    source: string;
+    text: string;
+  } | null>(null);
   const [availableWorks, setAvailableWorks] = useState<
     Array<{
       id: number;
@@ -106,6 +110,54 @@ export default function AdminComplaintDetailPage() {
   } | null>(null);
 
   const complaintId = Number(params.id);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const baseDescription = complaint?.description ?? "";
+
+    async function translateDescription() {
+      if (!baseDescription.trim()) return;
+
+      try {
+        const response = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: baseDescription,
+            targetLanguage: language,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) return;
+
+        const result = (await response.json()) as {
+          translatedText?: string;
+        };
+
+        if (!controller.signal.aborted) {
+          setTranslatedDescription({
+            source: baseDescription,
+            text: result.translatedText ?? baseDescription,
+          });
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") {
+          console.error("Failed to translate complaint description:", error);
+        }
+      }
+    }
+
+    void translateDescription();
+
+    return () => controller.abort();
+  }, [complaint?.description, language]);
+
+  const displayDescription =
+    translatedDescription &&
+    translatedDescription.source === complaint?.description
+      ? translatedDescription.text
+      : (complaint?.description ?? "");
 
   // Form setup for officer assignment
   const assignOfficerMethods = useForm<{ officerId: string }>({
@@ -704,7 +756,7 @@ export default function AdminComplaintDetailPage() {
                 className="text-xs font-semibold text-gray-500"
                 style={{ whiteSpace: "pre-wrap" }}
               >
-                {complaint.description}
+                {displayDescription}
               </p>
             </div>
 

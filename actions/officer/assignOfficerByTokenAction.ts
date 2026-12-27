@@ -25,6 +25,15 @@ export async function assignOfficerByTokenAction(payload: {
       select: {
         id: true,
         complaintId: true,
+        complaint: {
+          select: {
+            category: {
+              select: {
+                departmentId: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -34,11 +43,20 @@ export async function assignOfficerByTokenAction(payload: {
 
     const officer = await prisma.officer.findUnique({
       where: { id: officerId },
-      select: { id: true },
+      select: { id: true, departmentId: true },
     });
 
     if (!officer) {
       return { ok: false, error: "Officer not found." };
+    }
+
+    if (
+      officer.departmentId !== assignment.complaint.category.departmentId
+    ) {
+      return {
+        ok: false,
+        error: "Selected officer does not belong to the complaint department.",
+      };
     }
 
     const nextToken = randomUUID().replaceAll("-", "");

@@ -2,7 +2,6 @@
 
 import prisma from "@/lib/prisma";
 import { setAuthSession } from "@/lib/auth/session";
-import { CATEGORY_DEPARTMENT_MAP } from "@/lib/constants";
 import { GetOfficerAssignmentByTokenResult } from "./types";
 
 function normalizeToken(tokenInput: string): string {
@@ -29,6 +28,11 @@ export async function getOfficerAssignmentByTokenAction(
             category: {
               select: {
                 name: true,
+                department: {
+                  select: {
+                    id: true,
+                  },
+                },
               },
             },
             subcategory: true,
@@ -170,28 +174,23 @@ export async function getOfficerAssignmentByTokenAction(
 
     await setAuthSession(officerUser.id, "OFFICER");
 
-    const relevantDepartments = CATEGORY_DEPARTMENT_MAP[assignment.complaint.category.name] ?? [];
-    const availableOfficers = await prisma.officer.findMany({
-      where:
-        relevantDepartments.length > 0
-          ? {
-              department: {
-                name: {
-                  in: relevantDepartments,
-                },
-              },
-            }
-          : undefined,
-      orderBy: [{ department: { name: "asc" } }, { name: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        designation: true,
-        department: {
-          select: { name: true },
-        },
-      },
-    });
+    const availableOfficers = assignment.complaint.category.department.id
+      ? await prisma.officer.findMany({
+          where: {
+            departmentId:
+              assignment.complaint.category.department.id,
+          },
+          orderBy: [{ department: { name: "asc" } }, { name: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            designation: true,
+            department: {
+              select: { name: true },
+            },
+          },
+        })
+      : [];
 
     return {
       ok: true,

@@ -21,9 +21,10 @@ import {
   Image,
   Row,
   Skeleton,
+  Space,
   Upload,
 } from "antd";
-import { InboxOutlined } from "@ant-design/icons";
+import { EyeOutlined, InboxOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import { FormProvider, Resolver, useForm } from "react-hook-form";
 import { valibotResolver } from "@hookform/resolvers/valibot";
@@ -84,7 +85,7 @@ function isComplaintClosed(status: string) {
 export default function OfficerTokenPage() {
   const params = useParams<{ token: string }>();
   const token = params.token ?? "";
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const methods = useForm<FormValues>({
     defaultValues: {
@@ -114,11 +115,53 @@ export default function OfficerTokenPage() {
   const [notCompletedAssignmentsSorting, setNotCompletedAssignmentsSorting] =
     useState<SortingState>([]);
   const [proofFile, setProofFile] = useState<UploadFile[]>([]);
+  const [previewMediaId, setPreviewMediaId] = useState<number | null>(null);
+  const [displayDescription, setDisplayDescription] = useState("");
 
   const responseType = watch("type");
   const complaintIsClosed = assignment
     ? isComplaintClosed(assignment.complaint.status)
     : false;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const baseDescription = assignment?.complaint.description ?? "";
+    setDisplayDescription(baseDescription);
+
+    async function translateDescription() {
+      if (!baseDescription.trim()) return;
+
+      try {
+        const response = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: baseDescription,
+            targetLanguage: language,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) return;
+
+        const result = (await response.json()) as {
+          translatedText?: string;
+        };
+
+        if (!controller.signal.aborted) {
+          setDisplayDescription(result.translatedText ?? baseDescription);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") {
+          console.error("Failed to translate complaint description:", error);
+        }
+      }
+    }
+
+    void translateDescription();
+
+    return () => controller.abort();
+  }, [assignment?.complaint.description, language]);
 
   async function loadAssignment() {
     if (!token) {
@@ -552,70 +595,72 @@ export default function OfficerTokenPage() {
                 className="text-xs font-semibold text-gray-500"
                 style={{ whiteSpace: "pre-wrap" }}
               >
-                {assignment.complaint.description}
+                {displayDescription}
               </p>
             </div>
 
             {assignment.complaint.media.length > 0 && (
               <>
                 <Divider>{t("officer.problemEvidence")}</Divider>
-                <Image.PreviewGroup>
-                  <Row gutter={[12, 12]}>
-                    {assignment.complaint.media.map((item) => (
-                      <Col key={item.id} xs={24} sm={12} md={8}>
-                        <Card
-                          size="small"
+                <Row gutter={[12, 12]}>
+                  {assignment.complaint.media.map((item) => (
+                    <Col key={item.id} xs={24} sm={12} md={8}>
+                      <Card
+                        size="small"
+                        style={{
+                          borderRadius: 6,
+                          borderLeft: "3px solid #1a3c6e",
+                        }}
+                        styles={{ body: { padding: 10 } }}
+                      >
+                        <Image
+                          src={item.fileUrl}
+                          alt={
+                            item.fileUrl.split("/").pop() || "Complaint media"
+                          }
+                          width="100%"
                           style={{
-                            borderRadius: 6,
-                            borderLeft: "3px solid #1a3c6e",
+                            borderRadius: 4,
+                            objectFit: "cover",
+                            aspectRatio: "4 / 3",
+                            maxHeight: "140px",
                           }}
-                          styles={{ body: { padding: 10 } }}
+                          preview={{
+                            visible: previewMediaId === item.id,
+                            onVisibleChange: (visible) =>
+                              setPreviewMediaId(visible ? item.id : null),
+                            mask: (
+                              <Space>
+                                <EyeOutlined />
+                                View
+                              </Space>
+                            ),
+                          }}
+                        />
+                        <Button
+                          block
+                          style={{
+                            marginTop: 8,
+                            borderColor: "#1a3c6e",
+                            color: "#1a3c6e",
+                          }}
+                          onClick={() => setPreviewMediaId(item.id)}
                         >
-                          {item.type === "IMAGE" ? (
-                            <Image
-                              src={item.fileUrl}
-                              alt={
-                                item.fileUrl.split("/").pop() ||
-                                "Complaint media"
-                              }
-                              width="100%"
-                              style={{
-                                borderRadius: 4,
-                                objectFit: "cover",
-                                aspectRatio: "4 / 3",
-                              }}
-                            />
-                          ) : (
-                            <a
-                              href={item.fileUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              <Button
-                                block
-                                style={{
-                                  borderColor: "#1a3c6e",
-                                  color: "#1a3c6e",
-                                }}
-                              >
-                                Open File
-                              </Button>
-                            </a>
-                          )}
-                          <div
-                            style={{
-                              marginTop: 8,
-                              fontSize: 11,
-                              color: "#6b7280",
-                            }}
-                          >
-                            {item.fileUrl.split("/").pop()}
-                          </div>
-                        </Card>
-                      </Col>
-                    ))}
-                  </Row>
-                </Image.PreviewGroup>
+                          Open File
+                        </Button>
+                        <div
+                          style={{
+                            marginTop: 8,
+                            fontSize: 11,
+                            color: "#6b7280",
+                          }}
+                        >
+                          {item.fileUrl.split("/").pop()}
+                        </div>
+                      </Card>
+                    </Col>
+                  ))}
+                </Row>
               </>
             )}
 
