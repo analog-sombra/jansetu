@@ -528,7 +528,7 @@ export function AppShell({ children, user }: AppShellProps) {
                     {t("shell.footerAccessibility")}
                   </Text>
                 </Link>
-                {pathname === "/" && canViewWalkthrough && (
+                {canViewWalkthrough && (
                   <a
                     href="/Seva%20Me%20Sirsa%20Walkthrough.pdf"
                     download="Seva Me Sirsa Walkthrough.pdf"
