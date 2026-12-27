@@ -63,9 +63,9 @@ export async function sendOtpAction(
   try {
     // Step 1: Mark all existing unused OTPs as used
     await prisma.otp_code.updateMany({
-      where: { 
-        mobile, 
-        isUsed: false 
+      where: {
+        mobile,
+        isUsed: false,
       },
       data: { isUsed: true },
     });
@@ -81,7 +81,7 @@ export async function sendOtpAction(
 
     // Step 3: Send SMS with OTP
     const smsResult = await sendSmsOtp(mobile, otp);
-    console.log(`SMS send result for mobile ${mobile}:`, smsResult);
+
 
     // Step 4: Log SMS send attempt
     await prisma.sms_log.create({
@@ -114,17 +114,19 @@ export async function sendOtpAction(
     const errorMsg = e instanceof Error ? e.message : String(e);
 
     // Log the error
-    await prisma.sms_log.create({
-      data: {
-        mobile,
-        message: `OTP generation attempt for mobile: ${mobile}`,
-        status: "FAILED",
-        errorMsg: errorMsg,
-        type: "OTP",
-      },
-    }).catch(() => {
-      // Silently fail if logging fails
-    });
+    await prisma.sms_log
+      .create({
+        data: {
+          mobile,
+          message: `OTP generation attempt for mobile: ${mobile}`,
+          status: "FAILED",
+          errorMsg: errorMsg,
+          type: "OTP",
+        },
+      })
+      .catch(() => {
+        // Silently fail if logging fails
+      });
 
     return {
       ok: false,
@@ -251,9 +253,10 @@ export async function loginWithPasswordAction(
     }
 
     if (!user.password) {
-      return { 
-        ok: false, 
-        error: "Password login is not enabled for this account. Please use OTP login." 
+      return {
+        ok: false,
+        error:
+          "Password login is not enabled for this account. Please use OTP login.",
       };
     }
 
@@ -277,7 +280,6 @@ export async function loginWithPasswordAction(
     return { ok: false, error: "Failed to login. Please try again." };
   }
 }
-
 
 export async function changePasswordAction(
   newPassword: string,
@@ -320,9 +322,7 @@ export async function changePasswordAction(
     });
 
     return { ok: true };
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error);
-    console.error("Change password error:", errorMsg);
+  } catch {
     return { ok: false, error: "Failed to change password. Please try again." };
   }
 }
