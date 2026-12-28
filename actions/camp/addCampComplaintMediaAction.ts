@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { WORKMEDIATYPE } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { requireCampUser } from "./_shared";
 
 type AddCampComplaintMediaActionResult = {
   ok: boolean;
@@ -33,12 +34,22 @@ function getFileExtension(file: File): string {
     return "jpg";
   }
 
-  return file.name.slice(lastDot + 1).toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  return (
+    file.name
+      .slice(lastDot + 1)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "") || "jpg"
+  );
 }
 
 export async function addCampComplaintMediaAction(
   formData: FormData,
 ): Promise<AddCampComplaintMediaActionResult> {
+  const auth = await requireCampUser();
+  if (!auth.ok) {
+    return auth;
+  }
+
   const complaintIdRaw = formData.get("complaintId");
   const complaintId = Number(complaintIdRaw);
 
@@ -55,11 +66,15 @@ export async function addCampComplaintMediaAction(
   }
 
   if (files.length > MAX_IMAGE_COUNT) {
-    return { ok: false, error: "You can upload up to 10 images per complaint." };
+    return {
+      ok: false,
+      error: "You can upload up to 10 images per complaint.",
+    };
   }
 
   const hasInvalidFile = files.some(
-    (file) => !file.type.startsWith("image/") || file.size > MAX_FILE_SIZE_BYTES,
+    (file) =>
+      !file.type.startsWith("image/") || file.size > MAX_FILE_SIZE_BYTES,
   );
 
   if (hasInvalidFile) {
@@ -70,6 +85,7 @@ export async function addCampComplaintMediaAction(
     const complaint = await prisma.complaint.findFirst({
       where: {
         id: complaintId,
+        createdByUserId: auth.user.id,
       },
       select: { id: true },
     });
@@ -88,7 +104,12 @@ export async function addCampComplaintMediaAction(
 
     await mkdir(targetDir, { recursive: true });
 
-    const mediaRows: Array<{ complaintId: number; fileUrl: string; type: WORKMEDIATYPE; uploaded_by_user_id: string }> = [];
+    const mediaRows: Array<{
+      complaintId: number;
+      fileUrl: string;
+      type: WORKMEDIATYPE;
+      uploaded_by_user_id: string;
+    }> = [];
 
     for (const file of files) {
       const extension = getFileExtension(file);
@@ -102,7 +123,7 @@ export async function addCampComplaintMediaAction(
         complaintId,
         fileUrl: `/uploads/complaints/${complaintId}/${filename}`,
         type: "PROGRESS",
-        uploaded_by_user_id: "system",
+        uploaded_by_user_id: auth.user.id,
       });
     }
 
@@ -115,6 +136,9 @@ export async function addCampComplaintMediaAction(
       createdCount: result.count,
     };
   } catch {
-    return { ok: false, error: "Could not save complaint media. Please try again." };
+    return {
+      ok: false,
+      error: "Could not save complaint media. Please try again.",
+    };
   }
 }
