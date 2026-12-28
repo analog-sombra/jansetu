@@ -56,6 +56,7 @@ export async function getCampComplaintDetailAction(
             id: true,
             fileUrl: true,
             type: true,
+            createdAt: true,
           },
           orderBy: { id: "asc" },
         },
@@ -154,7 +155,10 @@ export async function getCampComplaintDetailAction(
         lng: complaint.lng,
         locality: complaint.sublocality?.locality?.name ?? null,
         sublocality: complaint.sublocality?.name ?? null,
-        media: complaint.media,
+        media: complaint.media.map((item) => ({
+          ...item,
+          createdAt: item.createdAt.toISOString(),
+        })),
         assignments: complaint.assignments.map((assignment) => ({
           id: assignment.id,
           status: assignment.status,

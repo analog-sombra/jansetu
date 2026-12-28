@@ -91,7 +91,12 @@ export type CampComplaintDetail = {
   lng: number;
   locality: string | null;
   sublocality: string | null;
-  media: Array<{ id: number; fileUrl: string; type: string }>;
+  media: Array<{
+    id: number;
+    fileUrl: string;
+    type: string;
+    createdAt: string;
+  }>;
   assignments: CampComplaintAssignmentSummary[];
   createdAt: string;
   cluster: {

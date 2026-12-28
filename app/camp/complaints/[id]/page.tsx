@@ -10,6 +10,7 @@ import {
   Col,
   Divider,
   Image,
+  Modal,
   Row,
   Skeleton,
   Space,
@@ -17,7 +18,7 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { PrinterOutlined } from "@ant-design/icons";
+import { EyeOutlined, PrinterOutlined } from "@ant-design/icons";
 import {
   getCampComplaintDetailAction,
   type CampComplaintDetail,
@@ -43,6 +44,11 @@ function isComplaintClosed(status: string) {
   );
 }
 
+function isImageUrl(fileUrl: string) {
+  const pathname = fileUrl.split(/[?#]/, 1)[0];
+  return /\.(avif|gif|jpe?g|png|webp)$/i.test(pathname);
+}
+
 export default function CampComplaintDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -53,6 +59,10 @@ export default function CampComplaintDetailPage() {
   const [translatedDescription, setTranslatedDescription] = useState<{
     source: string;
     text: string;
+  } | null>(null);
+  const [previewMedia, setPreviewMedia] = useState<{
+    name: string;
+    url: string;
   } | null>(null);
 
   const complaintId = Number(params.id);
@@ -429,9 +439,13 @@ export default function CampComplaintDetailPage() {
                   >
                     Evidence
                   </Divider>
-                  <Image.PreviewGroup>
-                    <Row gutter={[12, 12]}>
-                      {complaint.media.map((item) => (
+                  <Row gutter={[12, 12]}>
+                    {complaint.media.map((item) => {
+                      const fileName =
+                        item.fileUrl.split("/").pop() || "Complaint image";
+                      const image = isImageUrl(item.fileUrl);
+
+                      return (
                         <Col key={item.id} xs={24} sm={12} md={8}>
                           <Card
                             size="small"
@@ -441,20 +455,56 @@ export default function CampComplaintDetailPage() {
                             }}
                             styles={{ body: { padding: 10 } }}
                           >
-                            {item.type === "IMAGE" ? (
+                            {image ? (
                               <Image
                                 src={item.fileUrl}
-                                alt={
-                                  item.fileUrl.split("/").pop() ||
-                                  "Complaint image"
-                                }
+                                alt={fileName}
                                 width="100%"
+                                preview={false}
+                                onClick={() =>
+                                  setPreviewMedia({
+                                    name: fileName,
+                                    url: item.fileUrl,
+                                  })
+                                }
                                 style={{
                                   borderRadius: 4,
                                   objectFit: "cover",
                                   aspectRatio: "4 / 3",
+                                  maxHeight: 140,
+                                  cursor: "pointer",
                                 }}
                               />
+                            ) : null}
+                            <div
+                              style={{
+                                marginTop: 8,
+                                fontSize: 10,
+                                color: "#6b7280",
+                              }}
+                            >
+                              {new Date(item.createdAt).toLocaleString(
+                                "en-IN",
+                              )}
+                            </div>
+                            {image ? (
+                              <Button
+                                block
+                                icon={<EyeOutlined />}
+                                onClick={() =>
+                                  setPreviewMedia({
+                                    name: fileName,
+                                    url: item.fileUrl,
+                                  })
+                                }
+                                style={{
+                                  marginTop: 8,
+                                  borderColor: "#1a3c6e",
+                                  color: "#1a3c6e",
+                                }}
+                              >
+                                Open File
+                              </Button>
                             ) : (
                               <a
                                 href={item.fileUrl}
@@ -479,13 +529,13 @@ export default function CampComplaintDetailPage() {
                                 color: "#6b7280",
                               }}
                             >
-                              {item.fileUrl.split("/").pop()}
+                              {fileName}
                             </div>
                           </Card>
                         </Col>
-                      ))}
-                    </Row>
-                  </Image.PreviewGroup>
+                      );
+                    })}
+                  </Row>
                 </>
               )}
             </Card>
@@ -616,6 +666,26 @@ export default function CampComplaintDetailPage() {
           </Col>
         </Row>
       )}
+
+      <Modal
+        title={previewMedia?.name ?? "Evidence image"}
+        open={Boolean(previewMedia)}
+        onCancel={() => setPreviewMedia(null)}
+        footer={null}
+        centered
+        width={900}
+        destroyOnHidden
+      >
+        {previewMedia && (
+          <Image
+            src={previewMedia.url}
+            alt={previewMedia.name}
+            width="100%"
+            preview={false}
+            style={{ objectFit: "contain", maxHeight: "75vh" }}
+          />
+        )}
+      </Modal>
     </div>
   );
 }
