@@ -402,17 +402,22 @@ export async function addComplaintMediaAction(
       return { ok: false, error: "Complaint not found." };
     }
 
-    const targetDir = path.join(
-      process.cwd(),
-      "public",
-      "uploads",
-      "complaints",
-      String(complaintId),
-    );
+    const uploadsDir = path.join(process.cwd(), "public", "uploads");
+    const complaintsDir = path.join(uploadsDir, "complaints");
+    const targetDir = path.join(complaintsDir, String(complaintId));
 
+    // Ensure parent directories exist first
+    await mkdir(uploadsDir, { recursive: true });
+    await mkdir(complaintsDir, { recursive: true });
     await mkdir(targetDir, { recursive: true });
 
-    const mediaRows: Array<{ complaintId: number; fileUrl: string; type: WORKMEDIATYPE; uploaded_by_user_id: string }> = [];
+    const mediaRows: Array<{
+      complaintId: number;
+      fileUrl: string;
+      type: WORKMEDIATYPE;
+      caption?: string;
+      uploaded_by_user_id: string;
+    }> = [];
 
     for (const file of files) {
       const extension = getFileExtension(file);
@@ -426,6 +431,7 @@ export async function addComplaintMediaAction(
         complaintId,
         fileUrl: `/uploads/complaints/${complaintId}/${filename}`,
         type: "PROGRESS",
+        caption: undefined,
         uploaded_by_user_id: user.id,
       });
     }
@@ -438,8 +444,13 @@ export async function addComplaintMediaAction(
       ok: true,
       createdCount: result.count,
     };
-  } catch {
-    return { ok: false, error: "Could not save complaint media. Please try again." };
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error saving complaint media:", { errorMessage, error });
+    return { 
+      ok: false, 
+      error: `Could not save complaint media: ${errorMessage.substring(0, 100)}` 
+    };
   }
 }
 
