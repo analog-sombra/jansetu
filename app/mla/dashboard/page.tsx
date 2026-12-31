@@ -902,7 +902,7 @@ export default function ReportDashboardPage() {
                             objectFit: "cover",
                           }}
                           preview={{
-                            mask: "View",
+                            cover: "View",
                           }}
                         />
                       ) : (
@@ -956,7 +956,7 @@ export default function ReportDashboardPage() {
                             objectFit: "cover",
                           }}
                           preview={{
-                            mask: "View",
+                            cover: "View",
                           }}
                         />
                       ) : (

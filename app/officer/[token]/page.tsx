@@ -2,16 +2,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import { useParams } from "next/navigation";
+
 import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
-  getSortedRowModel,
-  type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
+
 import {
   Alert,
   Button,
@@ -32,6 +39,7 @@ import { useLanguage } from "@/components/provider/language_provider";
 import { CustomTextAreaInput } from "@/components/inputfields/textareainput";
 import { CustomMultiSelect } from "@/components/inputfields/multiselect";
 import { CustomDateSelect } from "@/components/inputfields/dateselect";
+
 import {
   assignOfficerByTokenAction,
   getOfficerAssignmentByTokenAction,
@@ -41,28 +49,30 @@ import {
   type OfficerAssignmentDetail,
   type SubmitOfficerResponseInput,
 } from "@/actions/officer";
+
 import {
   officerResponseValidationSchema,
   type officerResponseValidationForm,
 } from "@/schema/officerResponseValidationSchema";
+
 import { onFormError } from "@/utils/method";
 
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "#f59e0b",
-  IN_PROGRESS: "#2563eb",
-  WORK_IN_PROGRESS: "#06b6d4",
-  QUERY_RAISED: "#ea580c",
-  RESOLVED: "#16a34a",
-  REJECTED: "#dc2626",
-  ESCALATED: "#7c3aed",
-  AUTO_CLOSED: "#6b7280",
+const STATUS_BADGE_CLASSES: Record<string, string> = {
+  PENDING: "border-amber-500 text-amber-500",
+  IN_PROGRESS: "border-blue-600 text-blue-600",
+  WORK_IN_PROGRESS: "border-cyan-500 text-cyan-500",
+  QUERY_RAISED: "border-orange-600 text-orange-600",
+  RESOLVED: "border-green-600 text-green-600",
+  REJECTED: "border-red-600 text-red-600",
+  ESCALATED: "border-violet-600 text-violet-600",
+  AUTO_CLOSED: "border-gray-500 text-gray-500",
 };
 
-const RESPONSE_COLORS: Record<string, string> = {
-  RESOLVED: "#16a34a",
-  QUERY: "#ea580c",
-  REJECTED: "#dc2626",
-  WORK_IN_PROGESS: "#0891b2",
+const RESPONSE_TEXT_CLASSES: Record<string, string> = {
+  RESOLVED: "text-green-600",
+  QUERY: "text-orange-600",
+  REJECTED: "text-red-600",
+  WORK_IN_PROGESS: "text-cyan-600",
 };
 
 const completedAssignmentColumnHelper =
@@ -74,12 +84,29 @@ function formatLabel(value: string) {
   return value.replaceAll("_", " ");
 }
 
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("en-IN");
-}
-
 function isComplaintClosed(status: string) {
   return ["RESOLVED", "REJECTED", "AUTO_CLOSED", "COMPLETED"].includes(status);
+}
+
+function DetailItem({
+  label,
+  value,
+  multiline = false,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  multiline?: boolean;
+}) {
+  return (
+    <div className="flex-1 rounded-md bg-gray-100 p-3">
+      <h2 className="text-sm font-normal">{label}</h2>
+      <p
+        className={`text-xs font-semibold text-gray-500 ${multiline ? "whitespace-pre-wrap" : ""}`}
+      >
+        {value}
+      </p>
+    </div>
+  );
 }
 
 export default function OfficerTokenPage() {
@@ -112,8 +139,6 @@ export default function OfficerTokenPage() {
     type: "error" | "success" | "info" | "warning";
     text: string;
   } | null>(null);
-  const [notCompletedAssignmentsSorting, setNotCompletedAssignmentsSorting] =
-    useState<SortingState>([]);
   const [proofFile, setProofFile] = useState<UploadFile[]>([]);
   const [previewMediaId, setPreviewMediaId] = useState<number | null>(null);
   const [displayDescription, setDisplayDescription] = useState("");
@@ -163,7 +188,7 @@ export default function OfficerTokenPage() {
     return () => controller.abort();
   }, [assignment?.complaint.description, language]);
 
-  async function loadAssignment() {
+  const loadAssignment = useCallback(async () => {
     if (!token) {
       setLoading(false);
       setAlert({ type: "error", text: t("officer.error.invalidToken") });
@@ -187,41 +212,11 @@ export default function OfficerTokenPage() {
 
     setAssignment(result.assignment);
     setLoading(false);
-  }
+  }, [t, token]);
 
   useEffect(() => {
-    if (!token) return;
-
-    let isMounted = true;
-
-    const fetchAssignment = async () => {
-      setLoading(true);
-      setAlert(null);
-
-      const result = await getOfficerAssignmentByTokenAction(token);
-
-      if (!isMounted) return;
-
-      if (!result.ok) {
-        setAssignment(null);
-        setAlert({
-          type: "error",
-          text: result.error ?? t("officer.error.invalidToken"),
-        });
-        setLoading(false);
-        return;
-      }
-
-      setAssignment(result.assignment);
-      setLoading(false);
-    };
-
-    void fetchAssignment();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [token, t]);
+    void loadAssignment();
+  }, [loadAssignment]);
 
   const sortedResponses = useMemo(() => {
     if (!assignment) {
@@ -239,51 +234,32 @@ export default function OfficerTokenPage() {
     () => [
       completedAssignmentColumnHelper.accessor("complaintId", {
         header: t("officer.completedTableComplaint"),
-        cell: (info) => `#${info.getValue()}`,
-        sortingFn: "basic",
-      }),
-      completedAssignmentColumnHelper.accessor("category", {
-        header: t("officer.completedTableCategory"),
-        sortingFn: "alphanumeric",
+        cell: (info) => (
+          <Link
+            href={`/officer/${info.row.original.token}`}
+            className="font-medium text-blue-600 hover:underline"
+          >
+            #{info.getValue()}
+          </Link>
+        ),
       }),
       completedAssignmentColumnHelper.accessor("subcategory", {
         header: t("officer.completedTableSubcategory"),
         cell: (info) => info.getValue() || "-",
       }),
       completedAssignmentColumnHelper.accessor("locality", {
-        header: "Locality",
-        cell: (info) => info.getValue() || "-",
-      }),
-      completedAssignmentColumnHelper.accessor("sublocality", {
-        header: "Sublocality",
-        cell: (info) => info.getValue() || "-",
-      }),
-      completedAssignmentColumnHelper.accessor("address", {
-        header: "Address",
-        cell: (info) => info.getValue()?.trim() || "-",
+        header: "Locality / Sublocality",
+        cell: (info) =>
+          [info.getValue(), info.row.original.sublocality]
+            .filter(Boolean)
+            .join(", ") || "-",
       }),
       completedAssignmentColumnHelper.accessor("status", {
         header: t("officer.completedTableStatus"),
         cell: (info) => formatLabel(info.getValue()),
       }),
-      completedAssignmentColumnHelper.accessor("completedAt", {
-        header: t("officer.completedTableCompletedAt"),
-        cell: (info) => formatDateTime(info.getValue()),
-        sortingFn: "datetime",
-      }),
-      completedAssignmentColumnHelper.display({
-        id: "action",
-        header: t("officer.completedTableAction"),
-        cell: (info) => (
-          <Link href={`/officer/${info.row.original.token}`}>
-            <Button size="small" type="link" style={{ paddingInline: 0 }}>
-              {t("admin.table.view")}
-            </Button>
-          </Link>
-        ),
-      }),
     ],
-    [t, token],
+    [t],
   );
 
   const notCompletedAssignments = useMemo(() => {
@@ -295,10 +271,7 @@ export default function OfficerTokenPage() {
   const notCompletedAssignmentsTable = useReactTable({
     data: notCompletedAssignments,
     columns: completedAssignmentsColumns,
-    state: { sorting: notCompletedAssignmentsSorting },
-    onSortingChange: setNotCompletedAssignmentsSorting,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   async function onFinish(values: FormValues) {
@@ -406,7 +379,7 @@ export default function OfficerTokenPage() {
 
   if (loading) {
     return (
-      <div style={{ maxWidth: 560, margin: "80px auto" }}>
+      <div className="mx-auto my-20 max-w-140">
         <Card>
           <Skeleton active paragraph={{ rows: 6 }} />
         </Card>
@@ -416,7 +389,7 @@ export default function OfficerTokenPage() {
 
   if (!assignment) {
     return (
-      <div style={{ maxWidth: 560, margin: "80px auto" }}>
+      <div className="mx-auto my-20 max-w-140">
         <Alert
           type="error"
           showIcon
@@ -428,7 +401,7 @@ export default function OfficerTokenPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 16, fontSize: 12, color: "#6b7280" }}>
+      <div className="mb-4 text-xs text-gray-500">
         {t("officer.banner")} &rsaquo; {assignment.officer.name}
       </div>
 
@@ -439,7 +412,7 @@ export default function OfficerTokenPage() {
           showIcon
           closable
           onClose={() => setAlert(null)}
-          style={{ marginBottom: 20 }}
+          className="mb-5"
         />
       )}
 
@@ -447,30 +420,15 @@ export default function OfficerTokenPage() {
         <Col xs={24} lg={16}>
           <Card
             title={
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  flexWrap: "wrap",
-                }}
-              >
-                <span style={{ color: "#1a3c6e", fontWeight: 700 }}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-bold text-[#1a3c6e]">
                   #{assignment.complaintId} - {assignment.complaint.category}
                 </span>
                 <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    borderRadius: 999,
-                    padding: "2px 10px",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    background: "#f3f4f6",
-                    color:
-                      STATUS_COLORS[assignment.complaint.status] ?? "#111827",
-                    border: `1px solid ${STATUS_COLORS[assignment.complaint.status] ?? "#d1d5db"}`,
-                  }}
+                  className={`inline-flex items-center rounded-full border bg-gray-100 px-2.5 py-0.5 text-xs font-bold ${
+                    STATUS_BADGE_CLASSES[assignment.complaint.status] ??
+                    "border-gray-300 text-gray-900"
+                  }`}
                 >
                   {formatLabel(assignment.complaint.status)}
                 </span>
@@ -487,117 +445,72 @@ export default function OfficerTokenPage() {
             }
           >
             <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.complainantName")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.user.name?.trim() ||
-                    t("adminDetail.notProvided")}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.mobile")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.user.mobile}
-                </p>
-              </div>
+              <DetailItem
+                label={t("adminDetail.complainantName")}
+                value={
+                  assignment.complaint.user.name?.trim() ||
+                  t("adminDetail.notProvided")
+                }
+              />
+              <DetailItem
+                label={t("adminDetail.mobile")}
+                value={assignment.complaint.user.mobile}
+              />
             </div>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">
-                {t("adminDetail.address")}
-              </h1>
-              <p className="text-xs font-semibold text-gray-500">
-                {assignment.complaint.user.address?.trim() ||
-                  t("adminDetail.notProvided")}
-              </p>
-            </div>
+            <DetailItem
+              label={t("adminDetail.address")}
+              value={
+                assignment.complaint.user.address?.trim() ||
+                t("adminDetail.notProvided")
+              }
+            />
 
             <div className="h-4" />
 
             <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("officer.department")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.officer.department.name}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">{t("officer.category")}</h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.category}
-                </p>
-              </div>
-            </div>
-
-            <div className="h-4" />
-
-            <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">Subcategory</h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.subcategory || "N/A"}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("officer.targetDate")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.plannedCompletionDate
+              <DetailItem
+                label="Subcategory"
+                value={assignment.complaint.subcategory || "N/A"}
+              />
+              <DetailItem
+                label={t("officer.targetDate")}
+                value={
+                  assignment.complaint.plannedCompletionDate
                     ? new Date(
                         assignment.complaint.plannedCompletionDate,
                       ).toLocaleDateString("en-IN")
-                    : "-"}
-                </p>
-              </div>
+                    : "-"
+                }
+              />
             </div>
 
             <div className="h-4" />
 
-            <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("officer.coordinates")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.lat}, {assignment.complaint.lng}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">Locality</h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.locality || "-"}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">Sublocality</h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {assignment.complaint.sublocality || "-"}
-                </p>
-              </div>
+            <div className="flex gap-4 flex-wrap">
+              <DetailItem
+                label={t("officer.coordinates")}
+                value={`${assignment.complaint.lat}, ${assignment.complaint.lng}`}
+              />
+              <DetailItem
+                label="Locality"
+                value={assignment.complaint.locality || "-"}
+              />
+              <DetailItem
+                label="Sublocality"
+                value={assignment.complaint.sublocality || "-"}
+              />
             </div>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">
-                {t("officer.description")}
-              </h1>
-              <p
-                className="text-xs font-semibold text-gray-500"
-                style={{ whiteSpace: "pre-wrap" }}
-              >
-                {displayDescription}
-              </p>
-            </div>
+            <DetailItem
+              label={t("officer.description")}
+              value={displayDescription}
+              multiline
+            />
 
             {assignment.complaint.media.length > 0 && (
               <>
@@ -607,11 +520,8 @@ export default function OfficerTokenPage() {
                     <Col key={item.id} xs={24} sm={12} md={8}>
                       <Card
                         size="small"
-                        style={{
-                          borderRadius: 6,
-                          borderLeft: "3px solid #1a3c6e",
-                        }}
-                        styles={{ body: { padding: 10 } }}
+                        className="rounded-md border-l-[3px] border-l-[#1a3c6e]"
+                        classNames={{ body: "!p-2.5" }}
                       >
                         <Image
                           src={item.fileUrl}
@@ -619,17 +529,12 @@ export default function OfficerTokenPage() {
                             item.fileUrl.split("/").pop() || "Complaint media"
                           }
                           width="100%"
-                          style={{
-                            borderRadius: 4,
-                            objectFit: "cover",
-                            aspectRatio: "4 / 3",
-                            maxHeight: "140px",
-                          }}
+                          className="aspect-4/3 max-h-35 rounded object-cover"
                           preview={{
-                            visible: previewMediaId === item.id,
-                            onVisibleChange: (visible) =>
-                              setPreviewMediaId(visible ? item.id : null),
-                            mask: (
+                            open: previewMediaId === item.id,
+                            onOpenChange: (open) =>
+                              setPreviewMediaId(open ? item.id : null),
+                            cover: (
                               <Space>
                                 <EyeOutlined />
                                 View
@@ -639,22 +544,12 @@ export default function OfficerTokenPage() {
                         />
                         <Button
                           block
-                          style={{
-                            marginTop: 8,
-                            borderColor: "#1a3c6e",
-                            color: "#1a3c6e",
-                          }}
+                          className="mt-2 border-[#1a3c6e]! text-[#1a3c6e]!"
                           onClick={() => setPreviewMediaId(item.id)}
                         >
                           Open File
                         </Button>
-                        <div
-                          style={{
-                            marginTop: 8,
-                            fontSize: 11,
-                            color: "#6b7280",
-                          }}
-                        >
+                        <div className="mt-2 text-[11px] text-gray-500">
                           {item.fileUrl.split("/").pop()}
                         </div>
                       </Card>
@@ -668,37 +563,26 @@ export default function OfficerTokenPage() {
               <>
                 <Divider>Previous Responses</Divider>
                 {sortedResponses.map((response) => (
-                  <Card
-                    key={response.id}
-                    size="small"
-                    style={{ marginBottom: 10 }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: 12,
-                      }}
-                    >
+                  <Card key={response.id} size="small" className="mb-2.5">
+                    <div className="flex justify-between gap-3">
                       <strong>{assignment.officer.name}</strong>
                       <span
-                        style={{
-                          color: RESPONSE_COLORS[response.type] ?? "#111",
-                        }}
+                        className={
+                          RESPONSE_TEXT_CLASSES[response.type] ??
+                          "text-gray-950"
+                        }
                       >
                         {formatLabel(response.type)}
                       </span>
                     </div>
-                    <div
-                      style={{ marginTop: 4, fontSize: 12, color: "#6b7280" }}
-                    >
+                    <div className="mt-1 text-xs text-gray-500">
                       {new Date(response.createdAt).toLocaleString()}
                     </div>
-                    <div style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>
+                    <div className="mt-2 whitespace-pre-wrap">
                       {response.message}
                     </div>
                     {response.proofUrl && (
-                      <div style={{ marginTop: 8 }}>
+                      <div className="mt-2">
                         <a
                           href={response.proofUrl}
                           target="_blank"
@@ -729,40 +613,21 @@ export default function OfficerTokenPage() {
             </Card>
           ) : (
             <>
-              <Card
-                title={t("adminDetail.assignOfficer")}
-                style={{ marginBottom: 16 }}
-              >
+              <Card title={t("adminDetail.assignOfficer")} className="mb-4">
                 <div>
-                  <div
-                    style={{
-                      marginBottom: 12,
-                      padding: 10,
-                      background: "#f7f9fc",
-                      borderLeft: "3px solid #1a3c6e",
-                      borderRadius: 4,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#6b7280" }}>
+                  <div className="mb-3 rounded border-l-[3px] border-l-[#1a3c6e] bg-[#f7f9fc] p-2.5">
+                    <div className="text-xs text-gray-500">
                       {t("adminDetail.currentAssignedOfficer")}
                     </div>
-                    <div
-                      style={{
-                        color: "#1a3c6e",
-                        fontWeight: 700,
-                        marginTop: 2,
-                      }}
-                    >
+                    <div className="mt-0.5 font-bold text-[#1a3c6e]">
                       {assignment.officer.name}
                     </div>
-                    <div
-                      style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}
-                    >
+                    <div className="mt-0.5 text-xs text-gray-500">
                       {assignment.officer.department.name}
                     </div>
                   </div>
 
-                  <div style={{ marginBottom: 12 }}>
+                  <div className="mb-3">
                     <label htmlFor="officerId" className="text-sm font-normal">
                       {t("adminDetail.changeOfficer")}
                     </label>
@@ -790,20 +655,13 @@ export default function OfficerTokenPage() {
                     disabled={!officerId}
                     loading={assigning}
                     onClick={assignOfficer}
-                    style={{
-                      background: "#1a3c6e",
-                      borderColor: "#1a3c6e",
-                      fontWeight: 700,
-                      color: "#fff",
-                    }}
+                    className="border-[#1a3c6e]! bg-[#1a3c6e]! font-bold! text-white!"
                   >
                     {t("adminDetail.assignOfficer")}
                   </Button>
 
                   {assignedOfficerToken && (
-                    <div
-                      style={{ marginTop: 12, fontSize: 12, color: "#6b7280" }}
-                    >
+                    <div className="mt-3 text-xs text-gray-500">
                       {t("adminDetail.assignmentToken")}: {assignedOfficerToken}
                     </div>
                   )}
@@ -886,20 +744,12 @@ export default function OfficerTokenPage() {
                         }}
                         listType="picture"
                       >
-                        <div
-                          style={{
-                            padding: "20px",
-                            border: "1px dashed #d9d9d9",
-                            borderRadius: "6px",
-                          }}
-                        >
-                          <p style={{ marginBottom: 8 }}>
-                            <InboxOutlined
-                              style={{ fontSize: 24, color: "#1a3c6e" }}
-                            />
+                        <div className="rounded-md border border-dashed border-gray-300 p-5">
+                          <p className="mb-2">
+                            <InboxOutlined className="text-2xl text-[#1a3c6e]" />
                           </p>
                           <p>Click or drag image to this area</p>
-                          <p style={{ fontSize: 12, color: "#666" }}>
+                          <p className="text-xs text-gray-600">
                             Single image, max 2 MB
                           </p>
                         </div>
@@ -923,51 +773,27 @@ export default function OfficerTokenPage() {
       </Row>
 
       {notCompletedAssignments.length > 0 && (
-        <Row gutter={[20, 20]} style={{ marginTop: 20 }}>
+        <Row gutter={[20, 20]} className="mt-5">
           <Col xs={24}>
             <Card title={t("officer.notCompletedComplaints")}>
               <div className="overflow-x-auto">
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                  }}
-                >
+                <table className="w-full border-collapse">
                   <thead>
                     {notCompletedAssignmentsTable
                       .getHeaderGroups()
                       .map((headerGroup) => (
                         <tr
                           key={headerGroup.id}
-                          style={{ borderBottom: "1px solid #e5e7eb" }}
+                          className="border-b border-gray-200"
                         >
                           {headerGroup.headers.map((header) => (
                             <th
                               key={header.id}
-                              onClick={header.column.getToggleSortingHandler()}
-                              style={{
-                                textAlign: "left",
-                                padding: "12px",
-                                fontWeight: 600,
-                                cursor: header.column.getCanSort()
-                                  ? "pointer"
-                                  : "default",
-                                backgroundColor: "#f9fafb",
-                                userSelect: "none",
-                              }}
+                              className="bg-gray-50 px-3 py-3 text-left font-semibold"
                             >
                               {flexRender(
                                 header.column.columnDef.header,
                                 header.getContext(),
-                              )}
-                              {header.column.getCanSort() && (
-                                <span style={{ marginLeft: 8 }}>
-                                  {header.column.getIsSorted() === "asc"
-                                    ? " ↑"
-                                    : header.column.getIsSorted() === "desc"
-                                      ? " ↓"
-                                      : " ↕"}
-                                </span>
                               )}
                             </th>
                           ))}
@@ -980,20 +806,12 @@ export default function OfficerTokenPage() {
                       .rows.map((row, index) => (
                         <tr
                           key={row.id}
-                          style={{
-                            borderBottom: "1px solid #e5e7eb",
-                            backgroundColor:
-                              index % 2 === 0 ? "#fff" : "#f9fafb",
-                          }}
+                          className={`border-b border-gray-200 ${
+                            index % 2 === 0 ? "bg-white" : "bg-gray-50"
+                          }`}
                         >
                           {row.getVisibleCells().map((cell) => (
-                            <td
-                              key={cell.id}
-                              style={{
-                                padding: "12px",
-                                fontSize: 14,
-                              }}
-                            >
+                            <td key={cell.id} className="p-3 text-sm">
                               {flexRender(
                                 cell.column.columnDef.cell,
                                 cell.getContext(),

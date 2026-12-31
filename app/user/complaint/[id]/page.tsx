@@ -387,10 +387,10 @@ export default function UserComplaintDetailPage() {
                               maxHeight: "140px",
                             }}
                             preview={{
-                              visible: previewMediaId === item.id,
-                              onVisibleChange: (visible) =>
-                                setPreviewMediaId(visible ? item.id : null),
-                              mask: (
+                              open: previewMediaId === item.id,
+                              onOpenChange: (open) =>
+                                setPreviewMediaId(open ? item.id : null),
+                              cover: (
                                 <Space>
                                   <EyeOutlined />
                                   View

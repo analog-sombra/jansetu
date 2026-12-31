@@ -798,7 +798,7 @@ export default function WorkDetailClient({
                                       src={item.file_path}
                                       alt={item.caption || "Media"}
                                       preview={{
-                                        mask: (
+                                        cover: (
                                           <Space>
                                             <EyeOutlined />
                                             View

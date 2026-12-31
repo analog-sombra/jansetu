@@ -198,12 +198,12 @@ export default function CampComplaintDetailPage() {
       items: [
         {
           title: "Filed",
-          description: "Complaint submitted",
+          content: "Complaint submitted",
           status: "finish" as const,
         },
         {
           title: "Assigned",
-          description: hasAssignment
+          content: hasAssignment
             ? "Officer assigned"
             : "Awaiting assignment",
           status: hasAssignment
@@ -214,7 +214,7 @@ export default function CampComplaintDetailPage() {
         },
         {
           title: "Officer Action",
-          description: hasAssignment
+          content: hasAssignment
             ? hasOfficerResponse
               ? "Officer updates received"
               : "Waiting for officer update"
@@ -227,7 +227,7 @@ export default function CampComplaintDetailPage() {
         },
         {
           title: "Completed",
-          description: closed
+          content: closed
             ? complaint.status.replaceAll("_", " ")
             : "Not completed yet",
           status: closed

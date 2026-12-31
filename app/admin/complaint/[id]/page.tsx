@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -36,23 +36,23 @@ import {
 } from "@/actions/admin";
 import { useLanguage } from "@/components/provider/language_provider";
 
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "#f59e0b",
-  IN_PROGRESS: "#2563eb",
-  WORK_IN_PROGRESS: "#06b6d4",
-  QUERY_RAISED: "#ea580c",
-  RESOLVED: "#16a34a",
-  CLOSED: "#0f766e",
-  REJECTED: "#dc2626",
-  ESCALATED: "#7c3aed",
-  AUTO_CLOSED: "#6b7280",
+const STATUS_CLASSES: Record<string, string> = {
+  PENDING: "border-amber-500 text-amber-500",
+  IN_PROGRESS: "border-blue-600 text-blue-600",
+  WORK_IN_PROGRESS: "border-cyan-500 text-cyan-500",
+  QUERY_RAISED: "border-orange-600 text-orange-600",
+  RESOLVED: "border-green-600 text-green-600",
+  CLOSED: "border-teal-700 text-teal-700",
+  REJECTED: "border-red-600 text-red-600",
+  ESCALATED: "border-violet-600 text-violet-600",
+  AUTO_CLOSED: "border-gray-500 text-gray-500",
 };
 
-const RESPONSE_COLORS: Record<string, string> = {
-  RESOLVED: "#16a34a",
-  QUERY: "#ea580c",
-  REJECTED: "#dc2626",
-  WORK_IN_PROGESS: "#06b6d4",
+const RESPONSE_CLASSES: Record<string, string> = {
+  RESOLVED: "border-green-600 text-green-600",
+  QUERY: "border-orange-600 text-orange-600",
+  REJECTED: "border-red-600 text-red-600",
+  WORK_IN_PROGESS: "border-cyan-500 text-cyan-500",
 };
 
 function formatLabel(value: string) {
@@ -66,6 +66,21 @@ function makeWhatsAppLink(phone: string, message: string) {
     : `91${normalizedPhone}`;
 
   return `https://wa.me/${internationalPhone}?text=${encodeURIComponent(message)}`;
+}
+
+function DetailItem({
+  label,
+  children,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex-1 rounded-md bg-gray-100 p-3">
+      <h2 className="text-sm font-normal">{label}</h2>
+      <div className="text-xs font-semibold text-gray-500">{children}</div>
+    </div>
+  );
 }
 
 export default function AdminComplaintDetailPage() {
@@ -522,9 +537,9 @@ export default function AdminComplaintDetailPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 16, fontSize: 12, color: "#6b7280" }}>
+      <div className="mb-4 text-xs text-gray-500">
         {t("adminDetail.breadcrumb")} &rsaquo;{" "}
-        <span style={{ color: "#1a3c6e", fontWeight: 700 }}>
+        <span className="font-bold text-[#1a3c6e]">
           #{complaint.id} - {complaint.category}
         </span>
       </div>
@@ -536,39 +551,25 @@ export default function AdminComplaintDetailPage() {
           showIcon
           closable
           onClose={() => setAlert(null)}
-          style={{ marginBottom: 20 }}
+          className="mb-5"
         />
       )}
 
       <Row gutter={[20, 20]}>
         <Col xs={24} lg={16}>
           <Card
-            style={{ borderRadius: 6 }}
+            className="rounded-md"
             title={
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  flexWrap: "wrap",
-                }}
-              >
-                <span style={{ color: "#1a3c6e", fontWeight: 700 }}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-bold text-[#1a3c6e]">
                   {t("adminDetail.complaint")} #{complaint.id} -{" "}
                   {complaint.category}
                 </span>
                 <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    borderRadius: 999,
-                    padding: "2px 10px",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    background: "#f3f4f6",
-                    color: STATUS_COLORS[complaint.status] ?? "#111827",
-                    border: `1px solid ${STATUS_COLORS[complaint.status] ?? "#d1d5db"}`,
-                  }}
+                  className={`inline-flex items-center rounded-full border bg-gray-100 px-2.5 py-0.5 text-xs font-bold ${
+                    STATUS_CLASSES[complaint.status] ??
+                    "border-gray-300 text-gray-900"
+                  }`}
                 >
                   {formatLabel(complaint.status)}
                 </span>
@@ -576,269 +577,159 @@ export default function AdminComplaintDetailPage() {
             }
           >
             <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.complainantName")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.user.name?.trim() || t("adminDetail.notProvided")}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.mobile")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.user.mobile}
-                </p>
-              </div>
+              <DetailItem label={t("adminDetail.complainantName")}>
+                {complaint.user.name?.trim() || t("adminDetail.notProvided")}
+              </DetailItem>
+              <DetailItem label={t("adminDetail.mobile")}>
+                {complaint.user.mobile}
+              </DetailItem>
             </div>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">
-                {t("adminDetail.address")}
-              </h1>
-              <p className="text-xs font-semibold text-gray-500">
-                {complaint.user.address?.trim() || t("adminDetail.notProvided")}
-              </p>
-            </div>
+            <DetailItem label={t("adminDetail.address")}>
+              {complaint.user.address?.trim() || t("adminDetail.notProvided")}
+            </DetailItem>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">
-                {t("adminDetail.targetDate")}
-              </h1>
-              <p className="text-xs font-semibold text-gray-500">
-                {complaint.plannedCompletionDate
-                  ? new Date(
-                      complaint.plannedCompletionDate,
-                    ).toLocaleDateString("en-IN")
-                  : t("adminDetail.notSet")}
-              </p>
+            <DetailItem label={t("adminDetail.targetDate")}>
+              {complaint.plannedCompletionDate
+                ? new Date(
+                    complaint.plannedCompletionDate,
+                  ).toLocaleDateString("en-IN")
+                : t("adminDetail.notSet")}
+            </DetailItem>
+
+            <div className="h-4" />
+
+            <div className="flex gap-4">
+              <DetailItem label={t("adminDetail.category")}>
+                {complaint.category}
+              </DetailItem>
+              <DetailItem label={t("adminDetail.subCategory")}>
+                {complaint.subcategory || t("adminDetail.na")}
+              </DetailItem>
             </div>
 
             <div className="h-4" />
 
             <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.category")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.category}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.subCategory")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.subcategory || t("adminDetail.na")}
-                </p>
-              </div>
-            </div>
-
-            <div className="h-4" />
-
-            <div className="flex gap-4">
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">Locality</h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.locality ?? t("adminDetail.notSpecified")}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">Sublocality</h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.sublocality ?? t("adminDetail.notSpecified")}
-                </p>
-              </div>
-              <div className="bg-gray-100 rounded-md p-3 flex-1">
-                <h1 className="text-sm font-normal">
-                  {t("adminDetail.latitude")} & {t("adminDetail.longitude")}
-                </h1>
-                <p className="text-xs font-semibold text-gray-500">
-                  {complaint.lat}, {complaint.lng}
-                </p>
+              <DetailItem label="Locality">
+                {complaint.locality ?? t("adminDetail.notSpecified")}
+              </DetailItem>
+              <DetailItem label="Sublocality">
+                {complaint.sublocality ?? t("adminDetail.notSpecified")}
+              </DetailItem>
+              <DetailItem
+                label={
+                  <>
+                    {t("adminDetail.latitude")} & {t("adminDetail.longitude")}
+                  </>
+                }
+              >
+                {complaint.lat}, {complaint.lng}
                 <a
                   href={`https://www.google.com/maps?layer=c&cbll=${complaint.lat},${complaint.lng}`}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ display: "inline-block", marginTop: 8 }}
+                  className="mt-2 inline-block"
                 >
                   <Button
                     size="small"
-                    style={{
-                      borderColor: "#1a3c6e",
-                      color: "#1a3c6e",
-                      fontSize: 11,
-                    }}
+                    className="border-[#1a3c6e]! text-[11px]! text-[#1a3c6e]!"
                   >
                     {t("adminDetail.openInGoogleMaps")}
                   </Button>
                 </a>
-              </div>
+              </DetailItem>
             </div>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">Affected Citizens Count</h1>
-              <p className="text-xs font-semibold text-gray-500">
-                {complaint.cluster
-                  ? complaint.cluster.totalAffectedCitizensCount
-                  : complaint.affectedCitizensCount}
-              </p>
-            </div>
+            <DetailItem label="Affected Citizens Count">
+              {complaint.cluster
+                ? complaint.cluster.totalAffectedCitizensCount
+                : complaint.affectedCitizensCount}
+            </DetailItem>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">Priority</h1>
-              <p className="text-xs font-semibold text-gray-500">
-                {complaint.priority}
-              </p>
-            </div>
+            <DetailItem label="Priority">{complaint.priority}</DetailItem>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">
-                {t("adminDetail.description")}
-              </h1>
-              <p
-                className="text-xs font-semibold text-gray-500"
-                style={{ whiteSpace: "pre-wrap" }}
-              >
+            <DetailItem label={t("adminDetail.description")}>
+              <p className="whitespace-pre-wrap">
                 {displayDescription}
               </p>
-            </div>
+            </DetailItem>
 
             <div className="h-4" />
 
-            <div className="bg-gray-100 rounded-md p-3 flex-1">
-              <h1 className="text-sm font-normal">Complaint Address</h1>
-              <p className="text-xs font-semibold text-gray-500">
-                {complaint.address?.trim() || t("adminDetail.notProvided")}
-              </p>
-            </div>
+            <DetailItem label="Complaint Address">
+              {complaint.address?.trim() || t("adminDetail.notProvided")}
+            </DetailItem>
 
             {complaint.cluster && (
               <>
                 <Divider
                   plain
-                  style={{ fontSize: 13, color: "#888", margin: "16px 0 12px" }}
+                  className="my-4! mb-3! text-[13px]! text-gray-500!"
                 >
                   Complaint Cluster
                 </Divider>
                 <Card
                   size="small"
-                  style={{ borderRadius: 6, borderLeft: "3px solid #1a3c6e" }}
+                  className="rounded-md border-l-[3px] border-l-[#1a3c6e]"
                 >
-                  <div style={{ fontSize: 12, color: "#6b7280" }}>
-                    Department
-                  </div>
-                  <div style={{ fontWeight: 700, color: "#1a3c6e" }}>
+                  <div className="text-xs text-gray-500">Department</div>
+                  <div className="font-bold text-[#1a3c6e]">
                     {complaint.cluster.departmentName}
                   </div>
-                  <div style={{ marginTop: 6, fontSize: 12, color: "#6b7280" }}>
+                  <div className="mt-1.5 text-xs text-gray-500">
                     Cluster Complaint Count: {complaint.cluster.complaintCount}
                   </div>
-                  <div style={{ marginTop: 2, fontSize: 12, color: "#6b7280" }}>
+                  <div className="mt-0.5 text-xs text-gray-500">
                     Cluster Total Affected Citizens:{" "}
                     {complaint.cluster.totalAffectedCitizensCount}
                   </div>
 
-                  <Divider style={{ margin: "12px 0" }} />
-                  <Space
-                    orientation="vertical"
-                    size="small"
-                    style={{ width: "100%" }}
-                  >
+                  <Divider className="my-3!" />
+                  <Space orientation="vertical" size="small" className="w-full">
                     {complaint.cluster.complaints.map((item) => (
                       <Card
                         key={item.id}
                         size="small"
-                        style={{
-                          borderRadius: 6,
-                          borderLeft: item.isCurrentComplaint
-                            ? "3px solid #16a34a"
-                            : "3px solid #1a3c6e",
-                        }}
-                        styles={{
-                          body: {
-                            padding: 10,
-                          },
-                        }}
+                        className={`rounded-md border-l-[3px] ${
+                          item.isCurrentComplaint
+                            ? "border-l-green-600"
+                            : "border-l-[#1a3c6e]"
+                        }`}
+                        classNames={{ body: "p-2.5!" }}
                       >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: 8,
-                            flexWrap: "wrap",
-                          }}
-                        >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <div
-                              style={{
-                                color: "#1a3c6e",
-                                fontWeight: 700,
-                                fontSize: 12,
-                              }}
-                            >
+                            <div className="text-xs font-bold text-[#1a3c6e]">
                               Complaint #{item.id}
                               {item.isCurrentComplaint && (
                                 <span
-                                  style={{
-                                    marginLeft: 8,
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    borderRadius: 999,
-                                    padding: "2px 8px",
-                                    fontSize: 10,
-                                    fontWeight: 700,
-                                    background: "#dcfce7",
-                                    color: "#166534",
-                                    border: "1px solid #bbf7d0",
-                                  }}
+                                  className="ml-2 inline-flex items-center rounded-full border border-green-200 bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800"
                                 >
                                   Main Complaint
                                 </span>
                               )}
                             </div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                color: "#6b7280",
-                                marginTop: 2,
-                              }}
-                            >
+                            <div className="mt-0.5 text-[11px] text-gray-500">
                               {item.category}
                               {item.subcategory ? ` / ${item.subcategory}` : ""}
                             </div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                color: "#6b7280",
-                                marginTop: 2,
-                              }}
-                            >
+                            <div className="mt-0.5 text-[11px] text-gray-500">
                               Status: {formatLabel(item.status)}
                               {item.locality ? ` | Locality: ${item.locality}` : ""}
                               {item.sublocality ? ` | Sublocality: ${item.sublocality}` : ""}
                             </div>
-                            <div
-                              style={{
-                                fontSize: 11,
-                                color: "#6b7280",
-                                marginTop: 2,
-                              }}
-                            >
+                            <div className="mt-0.5 text-[11px] text-gray-500">
                               Affected Citizens (Cluster Total):{" "}
                               {complaint.cluster?.totalAffectedCitizensCount ??
                                 complaint.affectedCitizensCount}
@@ -848,10 +739,7 @@ export default function AdminComplaintDetailPage() {
                           <Link href={`/admin/complaint/${item.id}`}>
                             <Button
                               size="small"
-                              style={{
-                                borderColor: "#1a3c6e",
-                                color: "#1a3c6e",
-                              }}
+                              className="border-[#1a3c6e]! text-[#1a3c6e]!"
                             >
                               View
                             </Button>
@@ -868,80 +756,39 @@ export default function AdminComplaintDetailPage() {
               <>
                 <Divider
                   plain
-                  style={{ fontSize: 13, color: "#888", margin: "16px 0 12px" }}
+                  className="my-4! mb-3! text-[13px]! text-gray-500!"
                 >
                   Officer Assignment History
                 </Divider>
-                <Space
-                  orientation="vertical"
-                  size="small"
-                  style={{ width: "100%" }}
-                >
+                <Space orientation="vertical" size="small" className="w-full">
                   {complaint.officerAssignmentHistory.map((entry) => (
                     <Card
                       key={entry.id}
                       size="small"
-                      style={{
-                        borderRadius: 6,
-                        borderLeft: "3px solid #1a3c6e",
-                      }}
-                      styles={{
-                        body: {
-                          padding: 10,
-                        },
-                      }}
+                      className="rounded-md border-l-[3px] border-l-[#1a3c6e]"
+                      classNames={{ body: "p-2.5!" }}
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div
-                          style={{
-                            color: "#1a3c6e",
-                            fontWeight: 700,
-                            fontSize: 12,
-                          }}
-                        >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-bold text-[#1a3c6e]">
                           {entry.officer.name}
                         </div>
                         {entry.isCurrent && (
                           <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              borderRadius: 999,
-                              padding: "2px 10px",
-                              fontSize: 10,
-                              fontWeight: 700,
-                              background: "#dcfce7",
-                              color: "#166534",
-                              border: "1px solid #bbf7d0",
-                            }}
+                            className="inline-flex items-center rounded-full border border-green-200 bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800"
                           >
                             Current
                           </span>
                         )}
                       </div>
-                      <div
-                        style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}
-                      >
+                      <div className="mt-0.5 text-[11px] text-gray-500">
                         {entry.officer.designation} -{" "}
                         {entry.officer.department.name}
                       </div>
-                      <div
-                        style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}
-                      >
+                      <div className="mt-0.5 text-[11px] text-gray-500">
                         Assigned on:{" "}
                         {new Date(entry.createdAt).toLocaleString("en-IN")}
                       </div>
-                      <div
-                        style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}
-                      >
+                      <div className="mt-0.5 text-[11px] text-gray-500">
                         Assigned by: {entry.assignedByName?.trim() || "Admin"}
                       </div>
                     </Card>
@@ -954,86 +801,45 @@ export default function AdminComplaintDetailPage() {
               <>
                 <Divider
                   plain
-                  style={{ fontSize: 13, color: "#888", margin: "16px 0 12px" }}
+                  className="my-4! mb-3! text-[13px]! text-gray-500!"
                 >
                   {t("adminDetail.officerResponse")}
                 </Divider>
-                <Space
-                  orientation="vertical"
-                  size="middle"
-                  style={{ width: "100%" }}
-                >
+                <Space orientation="vertical" size="middle" className="w-full">
                   {officerResponses.map((response) => (
                     <Card
                       key={response.id}
                       size="small"
-                      style={{
-                        borderRadius: 6,
-                        borderLeft: "3px solid #1a3c6e",
-                      }}
+                      className="rounded-md border-l-[3px] border-l-[#1a3c6e]"
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          gap: 12,
-                          flexWrap: "wrap",
-                          marginBottom: 8,
-                        }}
-                      >
+                      <div className="mb-2 flex flex-wrap justify-between gap-3">
                         <div>
-                          <div style={{ color: "#1a3c6e", fontWeight: 700 }}>
+                          <div className="font-bold text-[#1a3c6e]">
                             {response.officer.name}
                           </div>
-                          <div
-                            style={{
-                              display: "block",
-                              fontSize: 12,
-                              color: "#6b7280",
-                            }}
-                          >
+                          <div className="block text-xs text-gray-500">
                             {response.officer.department.name}
                           </div>
                         </div>
-                        <div style={{ textAlign: "right" }}>
+                        <div className="text-right">
                           <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              borderRadius: 999,
-                              padding: "2px 10px",
-                              fontSize: 12,
-                              fontWeight: 700,
-                              background: "#f3f4f6",
-                              color:
-                                RESPONSE_COLORS[response.type] ?? "#111827",
-                              border: `1px solid ${RESPONSE_COLORS[response.type] ?? "#d1d5db"}`,
-                            }}
+                            className={`inline-flex items-center rounded-full border bg-gray-100 px-2.5 py-0.5 text-xs font-bold ${
+                              RESPONSE_CLASSES[response.type] ??
+                              "border-gray-300 text-gray-900"
+                            }`}
                           >
                             {formatLabel(response.type)}
                           </span>
-                          <div
-                            style={{
-                              display: "block",
-                              fontSize: 12,
-                              color: "#6b7280",
-                            }}
-                          >
+                          <div className="block text-xs text-gray-500">
                             {new Date(response.createdAt).toLocaleString()}
                           </div>
                         </div>
                       </div>
-                      <div
-                        style={{
-                          display: "block",
-                          lineHeight: 1.7,
-                          whiteSpace: "pre-wrap",
-                        }}
-                      >
+                      <div className="block whitespace-pre-wrap leading-[1.7]">
                         {response.message}
                       </div>
                       {response.proofUrl && (
-                        <div style={{ marginTop: 12 }}>
+                        <div className="mt-3">
                           <a
                             href={response.proofUrl}
                             target="_blank"
@@ -1041,10 +847,7 @@ export default function AdminComplaintDetailPage() {
                           >
                             <Button
                               size="small"
-                              style={{
-                                borderColor: "#1a3c6e",
-                                color: "#1a3c6e",
-                              }}
+                              className="border-[#1a3c6e]! text-[#1a3c6e]!"
                             >
                               {t("adminDetail.viewProof")}
                             </Button>
@@ -1059,27 +862,18 @@ export default function AdminComplaintDetailPage() {
 
             <Divider
               plain
-              style={{ fontSize: 13, color: "#888", margin: "16px 0 12px" }}
+              className="my-4! mb-3! text-[13px]! text-gray-500!"
             >
               {t("adminDetail.evidence")}
             </Divider>
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 12,
-                flexWrap: "wrap",
-                gap: 8,
-              }}
-            >
-              <div style={{ color: "#6b7280", fontSize: 12 }}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-gray-500">
                 {complaint.media.length} item(s)
               </div>
               <Button
                 icon={<UploadOutlined />}
-                style={{ borderColor: "#1a3c6e", color: "#1a3c6e" }}
+                className="border-[#1a3c6e]! text-[#1a3c6e]!"
                 onClick={() => setShowUploadMedia(true)}
               >
                 Upload Media
@@ -1087,7 +881,7 @@ export default function AdminComplaintDetailPage() {
             </div>
 
             {complaint.media.length === 0 ? (
-              <Card size="small" style={{ borderStyle: "dashed" }}>
+              <Card size="small" className="border-dashed">
                 No media uploaded yet.
               </Card>
             ) : (
@@ -1097,28 +891,16 @@ export default function AdminComplaintDetailPage() {
                     <Col key={item.id} xs={24} sm={12} md={8}>
                       <Card
                         size="small"
-                        style={{
-                          borderRadius: 6,
-                          borderLeft: "3px solid #1a3c6e",
-                        }}
-                        styles={{
-                          body: {
-                            padding: 10,
-                          },
-                        }}
+                        className="rounded-md border-l-[3px] border-l-[#1a3c6e]"
+                        classNames={{ body: "p-2.5!" }}
                       >
                         <Image
                           src={item.fileUrl}
                           alt={item.caption || item.fileUrl.split("/").pop() || "Complaint media"}
                           width="100%"
-                          style={{
-                            borderRadius: 4,
-                            objectFit: "cover",
-                            aspectRatio: "4 / 3",
-                            maxHeight: "140px",
-                          }}
+                          className="aspect-[4/3] max-h-[140px] rounded object-cover"
                           preview={{
-                            mask: (
+                            cover: (
                               <Space>
                                 <EyeOutlined />
                                 View
@@ -1127,48 +909,21 @@ export default function AdminComplaintDetailPage() {
                           }}
                         />
 
-                        <div
-                          style={{
-                            marginTop: 8,
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color: "#1a3c6e",
-                          }}
-                        >
+                        <div className="mt-2 text-[11px] font-semibold text-[#1a3c6e]">
                           {item.type}
                         </div>
 
                         {item.caption && (
-                          <div
-                            style={{
-                              marginTop: 4,
-                              fontSize: 11,
-                              fontWeight: 500,
-                              color: "#374151",
-                              fontStyle: "italic",
-                            }}
-                          >
+                          <div className="mt-1 text-[11px] font-medium italic text-gray-700">
                             {item.caption}
                           </div>
                         )}
 
-                        <div
-                          style={{
-                            marginTop: 4,
-                            fontSize: 10,
-                            color: "#6b7280",
-                          }}
-                        >
+                        <div className="mt-1 text-[10px] text-gray-500">
                           by {item.uploadedByUser.name || "Admin"}
                         </div>
 
-                        <div
-                          style={{
-                            marginTop: 4,
-                            fontSize: 10,
-                            color: "#6b7280",
-                          }}
-                        >
+                        <div className="mt-1 text-[10px] text-gray-500">
                           {new Date(item.createdAt).toLocaleString("en-IN")}
                         </div>
                       </Card>
@@ -1181,14 +936,14 @@ export default function AdminComplaintDetailPage() {
         </Col>
 
         <Col xs={24} lg={8}>
-          <Space orientation="vertical" style={{ width: "100%" }} size="middle">
+          <Space orientation="vertical" className="w-full" size="middle">
             <Card
               title={
-                <span style={{ color: "#7c3aed", fontWeight: 700 }}>
+                <span className="font-bold text-violet-600">
                   Complaint Priority
                 </span>
               }
-              style={{ borderRadius: 6, borderTop: "3px solid #7c3aed" }}
+              className="rounded-md border-t-[3px] border-t-violet-600"
               size="small"
             >
               <Button
@@ -1196,61 +951,38 @@ export default function AdminComplaintDetailPage() {
                 block
                 loading={updatingPriority}
                 onClick={addPriorityBy40}
-                style={{
-                  background: "#7c3aed",
-                  borderColor: "#7c3aed",
-                  color: "#fff",
-                  fontWeight: 700,
-                }}
+                className="border-violet-600! bg-violet-600! font-bold! text-white!"
               >
                 Mark as Prior
               </Button>
-              <div style={{ marginTop: 8, fontSize: 12, color: "#6b7280" }}>
+              <div className="mt-2 text-xs text-gray-500">
                 Current priority: {complaint.priority}
               </div>
             </Card>
 
             <Card
               title={
-                <span style={{ color: "#1a3c6e", fontWeight: 700 }}>
+                <span className="font-bold text-[#1a3c6e]">
                   {t("adminDetail.assignOfficer")}
                 </span>
               }
-              style={{ borderRadius: 6, borderTop: "3px solid #1a3c6e" }}
+              className="rounded-md border-t-[3px] border-t-[#1a3c6e]"
               size="small"
             >
               <Form layout="vertical" requiredMark={false}>
                 {currentAssignment && (
-                  <div
-                    style={{
-                      marginBottom: 12,
-                      padding: 10,
-                      background: "#f7f9fc",
-                      borderLeft: "3px solid #1a3c6e",
-                      borderRadius: 4,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#6b7280" }}>
+                  <div className="mb-3 rounded bg-[#f7f9fc] p-2.5 border-l-[3px] border-l-[#1a3c6e]">
+                    <div className="text-xs text-gray-500">
                       {t("adminDetail.currentAssignedOfficer")}
                     </div>
-                    <div
-                      style={{
-                        color: "#1a3c6e",
-                        fontWeight: 700,
-                        marginTop: 2,
-                      }}
-                    >
+                    <div className="mt-0.5 font-bold text-[#1a3c6e]">
                       {currentAssignment.officer.name}
                     </div>
-                    <div
-                      style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}
-                    >
+                    <div className="mt-0.5 text-xs text-gray-500">
                       {currentAssignment.officer.designation} -{" "}
                       {currentAssignment.officer.department.name}
                     </div>
-                    <div
-                      style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}
-                    >
+                    <div className="mt-0.5 text-xs text-gray-500">
                       {t("adminDetail.status")}:{" "}
                       {formatLabel(currentAssignment.status)}
                     </div>
@@ -1263,7 +995,7 @@ export default function AdminComplaintDetailPage() {
                       ? t("adminDetail.changeOfficer")
                       : t("adminDetail.selectOfficer")
                   }
-                  style={{ marginBottom: 12 }}
+                  className="mb-3!"
                 >
                   <Select
                     placeholder={
@@ -1274,13 +1006,13 @@ export default function AdminComplaintDetailPage() {
                     value={officerId || undefined}
                     onChange={(val) => setOfficerId(val)}
                     size="large"
-                    style={{ width: "100%" }}
+                    className="w-full"
                     options={relevantOfficers.map((officer) => ({
                       value: String(officer.id),
                       label: `${officer.name} (${officer.designation}) - ${officer.department.name}`,
                     }))}
                     notFoundContent={
-                      <div style={{ fontSize: 12, color: "#6b7280" }}>
+                      <div className="text-xs text-gray-500">
                         {t("adminDetail.noOfficers")}
                       </div>
                     }
@@ -1292,7 +1024,7 @@ export default function AdminComplaintDetailPage() {
                     type="warning"
                     title={t("adminDetail.noRelevantOfficersWarning")}
                     showIcon
-                    style={{ marginBottom: 12 }}
+                    className="mb-3"
                   />
                 )}
 
@@ -1302,31 +1034,20 @@ export default function AdminComplaintDetailPage() {
                   disabled={!officerId}
                   loading={assigning}
                   onClick={assignOfficer}
-                  style={{
-                    background: "#1a3c6e",
-                    borderColor: "#1a3c6e",
-                    fontWeight: 700,
-                    color: "#fff",
-                  }}
+                  className="border-[#1a3c6e]! bg-[#1a3c6e]! font-bold! text-white!"
                 >
                   {t("adminDetail.assignOfficer")}
                 </Button>
 
                 {assignedOfficerToken && (
-                  <div style={{ marginTop: 12 }}>
-                    <div style={{ fontSize: 12, color: "#6b7280" }}>
+                  <div className="mt-3">
+                    <div className="text-xs text-gray-500">
                       {t("adminDetail.assignmentToken")}: {assignedOfficerToken}
                     </div>
                     <Button
                       block
                       onClick={sendOfficerLinkOnWhatsApp}
-                      style={{
-                        marginTop: 8,
-                        background: "#25d366",
-                        borderColor: "#25d366",
-                        color: "#fff",
-                        fontWeight: 700,
-                      }}
+                      className="mt-2! border-[#25d366]! bg-[#25d366]! font-bold! text-white!"
                     >
                       {t("adminDetail.sendDetailsOnWhatsApp")}
                     </Button>
@@ -1337,17 +1058,17 @@ export default function AdminComplaintDetailPage() {
 
             <Card
               title={
-                <span style={{ color: "#e07b00", fontWeight: 700 }}>
+                <span className="font-bold text-[#e07b00]">
                   {t("adminDetail.raiseQuery")}
                 </span>
               }
-              style={{ borderRadius: 6, borderTop: "3px solid #e07b00" }}
+              className="rounded-md border-t-[3px] border-t-[#e07b00]"
               size="small"
             >
               <Form layout="vertical" requiredMark={false}>
                 <Form.Item
                   label={t("adminDetail.queryMessage")}
-                  style={{ marginBottom: 12 }}
+                  className="mb-3!"
                 >
                   <Input.TextArea
                     rows={3}
@@ -1362,12 +1083,7 @@ export default function AdminComplaintDetailPage() {
                   loading={querying}
                   disabled={!queryMessage.trim()}
                   onClick={raiseQuery}
-                  style={{
-                    background: "#e07b00",
-                    borderColor: "#e07b00",
-                    color: "#fff",
-                    fontWeight: 700,
-                  }}
+                  className="border-[#e07b00]! bg-[#e07b00]! font-bold! text-white!"
                 >
                   {t("adminDetail.sendQuery")}
                 </Button>
@@ -1376,38 +1092,21 @@ export default function AdminComplaintDetailPage() {
             {workflowState && (
               <Card
                 title={
-                  <span style={{ color: "#1a3c6e", fontWeight: 700 }}>
+                  <span className="font-bold text-[#1a3c6e]">
                     {t("adminDetail.workflowTitle")}
                   </span>
                 }
-                style={{ borderRadius: 6, borderTop: "3px solid #1a3c6e" }}
+                className="rounded-md border-t-[3px] border-t-[#1a3c6e]"
                 size="small"
               >
-                <div
-                  style={{
-                    marginBottom: 12,
-                    padding: 10,
-                    background: "#f7f9fc",
-                    borderLeft: "3px solid #1a3c6e",
-                    borderRadius: 4,
-                  }}
-                >
-                  <div style={{ fontSize: 12, color: "#6b7280" }}>
+                <div className="mb-3 rounded border-l-[3px] border-l-[#1a3c6e] bg-[#f7f9fc] p-2.5">
+                  <div className="text-xs text-gray-500">
                     {t("adminDetail.workflowCurrentStep")}
                   </div>
-                  <div
-                    style={{ color: "#1a3c6e", fontWeight: 700, marginTop: 2 }}
-                  >
+                  <div className="mt-0.5 font-bold text-[#1a3c6e]">
                     {workflowState.currentStepLabel}
                   </div>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: "#6b7280",
-                      marginTop: 4,
-                      lineHeight: 1.6,
-                    }}
-                  >
+                  <div className="mt-1 text-xs leading-[1.6] text-gray-500">
                     {workflowState.helperText}
                   </div>
                 </div>
@@ -1437,8 +1136,8 @@ export default function AdminComplaintDetailPage() {
           setMediaCaption("");
         }}
       >
-        <Space orientation="vertical" style={{ width: "100%" }} size="middle">
-          <Form.Item label="Media Type" style={{ marginBottom: 12 }}>
+        <Space orientation="vertical" className="w-full" size="middle">
+          <Form.Item label="Media Type" className="mb-3!">
             <Select
               value={mediaType}
               onChange={(val) => setMediaType(val as "BEFORE" | "PROGRESS" | "AFTER" | "DOCUMENT")}
@@ -1451,7 +1150,7 @@ export default function AdminComplaintDetailPage() {
             />
           </Form.Item>
 
-          <Form.Item label="Caption (Optional)" style={{ marginBottom: 12 }}>
+          <Form.Item label="Caption (Optional)" className="mb-3!">
             <Input
               placeholder="Enter media caption"
               value={mediaCaption}
