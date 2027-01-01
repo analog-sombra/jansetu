@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
 
   // Next 16 blocks cross-origin dev assets/HMR by default.
   // Allow common private-network host patterns used by LAN/VM/dev tunnels.
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
+  allowedDevOrigins: ["127.0.0.1", "192.168.*.*", "10.*.*.*", "172.*.*.*"],
 
   experimental: {
     serverActions: {

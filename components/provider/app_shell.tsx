@@ -28,6 +28,7 @@ const CITIZEN_NAV_LINKS = [
 const CAMP_NAV_LINKS = [
   { href: "/camp/complaints", labelKey: "nav.campComplaints" },
   { href: "/camp/new", labelKey: "nav.campNewComplaint" },
+  // { href: "/camp/voice-new", labelKey: "nav.campVoiceComplaint" },
   { href: "/admin/change-password", labelKey: "nav.changePassword" },
 ];
 

@@ -25,6 +25,80 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.camp-form-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .camp-complaint-page {
+    width: 100%;
+  }
+
+  .camp-complaint-header {
+    padding: 18px 16px !important;
+  }
+
+  .camp-complaint-header h4 {
+    font-size: 18px;
+  }
+
+  .camp-complaint-card > .ant-card-body {
+    padding: 16px 12px;
+  }
+
+  .camp-form-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .camp-form-row > div {
+    width: 100%;
+    flex: none !important;
+  }
+
+  .camp-lookup-button,
+  .camp-location-button {
+    padding-top: 0 !important;
+  }
+
+  .camp-complaint-page .ant-btn,
+  .camp-complaint-page .ant-input,
+  .camp-complaint-page .ant-select-selector,
+  .camp-complaint-page .ant-input-number {
+    min-height: 44px;
+  }
+
+  .camp-complaint-page textarea.ant-input {
+    min-height: 112px;
+  }
+
+  .camp-summary-card {
+    min-width: 0;
+  }
+
+  .camp-summary-stats {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible !important;
+  }
+
+  .camp-summary-stats > div {
+    min-width: 0 !important;
+  }
+
+  .voice-dictation-actions {
+    align-items: stretch;
+  }
+
+  .voice-dictation-actions > .ant-btn {
+    width: 100%;
+  }
+}
+
 @media print {
   @page {
     size: A4;
