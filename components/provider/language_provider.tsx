@@ -5,7 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useSyncExternalStore,
+  useState,
 } from "react";
 import en from "@/messages/en.json";
 import hi from "@/messages/hi.json";
@@ -27,62 +27,40 @@ function isLanguage(value: string | null): value is Language {
   return value === "en" || value === "hi" || value === "pa";
 }
 
-function getLanguageSnapshot(): Language {
-  if (typeof window === "undefined") {
-    return "en";
-  }
-
-  const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-  return isLanguage(saved) ? saved : "en";
-}
-
-function getServerLanguageSnapshot(): Language {
-  return "en";
-}
-
-function subscribeToLanguage(onStoreChange: () => void) {
-  if (typeof window === "undefined") {
-    return () => undefined;
-  }
-
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === LANGUAGE_STORAGE_KEY) {
-      onStoreChange();
-    }
-  };
-
-  const handleCustomEvent = () => {
-    onStoreChange();
-  };
-
-  window.addEventListener("storage", handleStorage);
-  window.addEventListener(LANGUAGE_CHANGE_EVENT, handleCustomEvent);
-
-  return () => {
-    window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(LANGUAGE_CHANGE_EVENT, handleCustomEvent);
-  };
-}
-
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const language = useSyncExternalStore(
-    subscribeToLanguage,
-    getLanguageSnapshot,
-    getServerLanguageSnapshot,
-  );
+  const [language, setCurrentLanguage] = useState<Language>("en");
 
   const setLanguage = (nextLanguage: Language) => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
+    setCurrentLanguage(nextLanguage);
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
     window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
   };
 
   useEffect(() => {
+    const restoreLanguage = () => {
+      const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (isLanguage(saved)) {
+        setCurrentLanguage(saved);
+      }
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === LANGUAGE_STORAGE_KEY) {
+        restoreLanguage();
+      }
+    };
+
+    restoreLanguage();
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(LANGUAGE_CHANGE_EVENT, restoreLanguage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(LANGUAGE_CHANGE_EVENT, restoreLanguage);
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = language;
-    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
   }, [language]);
 
   const value = useMemo(() => {

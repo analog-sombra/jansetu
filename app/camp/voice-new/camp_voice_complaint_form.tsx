@@ -42,6 +42,24 @@ const { Dragger } = Upload;
 const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 10;
 
+type VoiceComplaintAnalysis = {
+  categoryId: number | null;
+  subcategoryId: number | null;
+  description: string;
+  spokenAddress: string | null;
+  affectedCitizensCount: number | null;
+  confidence: {
+    category: number;
+    subcategory: number;
+  };
+};
+
+type DetectedLocation = {
+  latitude: number;
+  longitude: number;
+  address: string | null;
+};
+
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "orange",
   IN_PROGRESS: "blue",
@@ -57,7 +75,7 @@ const STATUS_COLORS: Record<string, string> = {
 export default function CampVoiceComplaintForm() {
   const voiceFirst = true;
   const router = useRouter();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [categories, setCategories] = useState<CategoryWithSubcategories[]>([]);
   const [sublocalities, setSublocalities] = useState<SubLocalityWithLocality[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -83,6 +101,8 @@ export default function CampVoiceComplaintForm() {
     text: string;
   } | null>(null);
   const [voiceStep, setVoiceStep] = useState(0);
+  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [voiceAnalysisLoading, setVoiceAnalysisLoading] = useState(false);
 
   const uploadProps: UploadProps = {
     accept: "image/*",
@@ -164,21 +184,11 @@ export default function CampVoiceComplaintForm() {
 
   const selectedCategoryIdRaw = useWatch({ control: methods.control, name: "categoryId" });
   const selectedSubcategoryIdRaw = useWatch({ control: methods.control, name: "subcategoryId" });
-  const selectedSublocalityIdRaw = useWatch({
-    control: methods.control,
-    name: "sublocalityId",
-  });
   const watchedName = useWatch({ control: methods.control, name: "name" });
   const watchedAddress = useWatch({ control: methods.control, name: "address" });
   const watchedVoterId = useWatch({ control: methods.control, name: "voterId" });
-  const watchedDescription = useWatch({
-    control: methods.control,
-    name: "description",
-  });
-  
   const selectedCategoryId: string = String(selectedCategoryIdRaw || "0");
   const selectedSubcategoryId: string = String(selectedSubcategoryIdRaw || "0");
-  const selectedSublocalityId: string = String(selectedSublocalityIdRaw || "0");
   const citizenMissingBasicInfo =
     citizenFound === true &&
     (!(watchedName ?? "").trim() ||
@@ -271,23 +281,10 @@ export default function CampVoiceComplaintForm() {
           if (categoriesResult.ok) {
             setCategories(categoriesResult.categories);
             
-            // Set default category and subcategory
-            if (categoriesResult.categories.length > 0) {
-              const firstCategory = categoriesResult.categories[0];
-              setValue("categoryId", String(firstCategory.id));
-              if (firstCategory.subcategories.length > 0) {
-                setValue("subcategoryId", String(firstCategory.subcategories[0].id));
-              }
-            }
           }
 
           if (sublocalitieslResult.ok) {
             setSublocalities(sublocalitieslResult.sublocalities);
-            
-            // Set default sublocality
-            if (sublocalitieslResult.sublocalities.length > 0) {
-              setValue("sublocalityId", String(sublocalitieslResult.sublocalities[0].id));
-            }
           }
         }
       } finally {
@@ -328,63 +325,210 @@ export default function CampVoiceComplaintForm() {
   }));
 
   function applyVoiceTranscript(transcript: string) {
+    setVoiceTranscript(transcript);
     setValue("description", transcript, {
       shouldDirty: true,
       shouldValidate: true,
     });
+  }
 
-    const normalized = transcript.toLocaleLowerCase("en-IN");
-    const matchOption = (options: OptionValue[]) =>
-      options.find((option) =>
-        option.label.toLocaleLowerCase("en-IN").split(/[()]/)[0].trim() &&
-        normalized.includes(
-          option.label.toLocaleLowerCase("en-IN").split(/[()]/)[0].trim(),
-        ),
-      );
+  async function analyzeVoiceComplaint(
+    transcript: string,
+  ): Promise<VoiceComplaintAnalysis> {
+    const response = await fetch("/api/camp/voice-complaint-analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript, language }),
+    });
+    const result = (await response.json().catch(() => null)) as
+      | (VoiceComplaintAnalysis & { error?: string })
+      | { error: string }
+      | null;
 
-    const category = matchOption(categoryOptions);
-    if (category) {
-      setValue("categoryId", category.value, { shouldValidate: true });
-      const categoryRecord = categories.find(
-        (item) => String(item.id) === category.value,
+    if (!response.ok || !result || "error" in result) {
+      throw new Error(
+        result && "error" in result
+          ? result.error
+          : "Voice analysis failed. Please try again.",
       );
-      const spokenSubcategory = categoryRecord?.subcategories.find((item) =>
-        normalized.includes(item.name.toLocaleLowerCase("en-IN")),
-      );
-      if (spokenSubcategory) {
-        setValue("subcategoryId", String(spokenSubcategory.id), {
-          shouldValidate: true,
-        });
+    }
+
+    return result;
+  }
+
+  function distanceInKm(
+    fromLatitude: number,
+    fromLongitude: number,
+    toLatitude: number,
+    toLongitude: number,
+  ) {
+    const radians = (degrees: number) => (degrees * Math.PI) / 180;
+    const latitudeDelta = radians(toLatitude - fromLatitude);
+    const longitudeDelta = radians(toLongitude - fromLongitude);
+    const value =
+      Math.sin(latitudeDelta / 2) ** 2 +
+      Math.cos(radians(fromLatitude)) *
+        Math.cos(radians(toLatitude)) *
+        Math.sin(longitudeDelta / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+  }
+
+  function selectNearestSublocality(latitude: number, longitude: number) {
+    const candidates = sublocalities.flatMap((sublocality) => {
+      if (
+        sublocality.latitude === null ||
+        sublocality.longitude === null ||
+        !Number.isFinite(sublocality.latitude) ||
+        !Number.isFinite(sublocality.longitude)
+      ) {
+        return [];
       }
-    }
 
-    const sublocality = matchOption(sublocalityOptions);
-    if (sublocality) {
-      setValue("sublocalityId", sublocality.value, { shouldValidate: true });
-    }
+      return [
+        {
+          sublocality,
+          distance: distanceInKm(
+            latitude,
+            longitude,
+            sublocality.latitude,
+            sublocality.longitude,
+          ),
+        },
+      ];
+    });
 
-    const affectedMatch =
-      transcript.match(
-        /(?:affected|people|citizens|लोग|नागरिक|ਲੋਕ|ਨਾਗਰਿਕ)\D{0,12}(\d{1,5})/iu,
-      ) ?? transcript.match(/(\d{1,5})\D{0,12}(?:affected|people|citizens|लोग|नागरिक|ਲੋਕ|ਨਾਗਰਿਕ)/iu);
-    if (affectedMatch?.[1]) {
-      setValue("affectedCitizensCount", affectedMatch[1], {
+    const nearest = candidates.sort((a, b) => a.distance - b.distance)[0];
+    if (nearest && nearest.distance <= 25) {
+      setValue("sublocalityId", String(nearest.sublocality.id), {
         shouldValidate: true,
-      });
-    }
-
-    const addressMatch = transcript.match(
-      /(?:address|location|पता|ਪਤਾ)\s*[:\-–]?\s*([\s\S]+?)(?=(?:affected|people|citizens|problem|issue|समस्या|ਸ਼ਿਕਾਇਤ|$))/iu,
-    );
-    const spokenAddress = addressMatch?.[1]?.trim();
-    if (spokenAddress && spokenAddress.length >= 10) {
-      setValue("complaintAddress", spokenAddress.slice(0, 500), {
-        shouldValidate: true,
+        shouldDirty: true,
       });
     }
   }
 
-  function nextVoiceStep() {
+  async function detectCurrentLocation(): Promise<DetectedLocation> {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      throw new Error("Current location is not supported by this browser.");
+    }
+
+    const position = await new Promise<GeolocationPosition>(
+      (resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 30000,
+        });
+      },
+    );
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+
+    const response = await fetch(
+      `/api/camp/reverse-geocode?lat=${encodeURIComponent(latitude)}&lng=${encodeURIComponent(longitude)}&language=${language}`,
+    );
+    const result = (await response.json().catch(() => null)) as
+      | { address: string | null; error?: string }
+      | null;
+
+    return {
+      latitude,
+      longitude,
+      address: result?.address ?? null,
+    };
+  }
+
+  function applyDetectedLocation(location: DetectedLocation) {
+    setValue("lat", location.latitude.toFixed(6), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setValue("lng", location.longitude.toFixed(6), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    selectNearestSublocality(location.latitude, location.longitude);
+    if (location.address && !(getValues("complaintAddress") ?? "").trim()) {
+      setValue("complaintAddress", location.address, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+  }
+
+  async function prepareVoiceReview() {
+    const transcript = voiceTranscript.trim();
+    if (transcript.length < 20) {
+      setAlert({ type: "error", text: t("camp.voice.describeFirst") });
+      return;
+    }
+
+    setAlert(null);
+    setVoiceAnalysisLoading(true);
+    const [analysisResult, locationResult] = await Promise.allSettled([
+      analyzeVoiceComplaint(transcript),
+      detectCurrentLocation(),
+    ]);
+
+    if (analysisResult.status === "fulfilled") {
+      const analysis = analysisResult.value;
+      if (analysis.categoryId) {
+        setValue("categoryId", String(analysis.categoryId), {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+      if (analysis.subcategoryId) {
+        setValue("subcategoryId", String(analysis.subcategoryId), {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+      setValue("description", analysis.description, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      if (analysis.spokenAddress) {
+        setValue("complaintAddress", analysis.spokenAddress, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+      if (analysis.affectedCitizensCount) {
+        setValue(
+          "affectedCitizensCount",
+          String(analysis.affectedCitizensCount),
+          { shouldValidate: true, shouldDirty: true },
+        );
+      }
+    }
+
+    if (locationResult.status === "fulfilled") {
+      applyDetectedLocation(locationResult.value);
+    }
+
+    setVoiceAnalysisLoading(false);
+
+    if (analysisResult.status === "rejected") {
+      setAlert({
+        type: "error",
+        text:
+          analysisResult.reason instanceof Error
+            ? analysisResult.reason.message
+            : "Voice analysis failed. Please try again.",
+      });
+      return;
+    }
+
+    setVoiceStep(2);
+    if (locationResult.status === "rejected") {
+      setAlert({
+        type: "info",
+        text: "The complaint was analyzed, but current location could not be detected. Select the location manually.",
+      });
+    }
+  }
+
+  async function nextVoiceStep() {
     setAlert(null);
     if (voiceStep === 0) {
       if (!/^\d{10}$/.test((getValues("mobile") ?? "").trim())) {
@@ -399,12 +543,7 @@ export default function CampVoiceComplaintForm() {
       return;
     }
 
-    if ((getValues("description") ?? "").trim().length < 20) {
-      setAlert({ type: "error", text: t("camp.voice.describeFirst") });
-      return;
-    }
-    pickLocation();
-    setVoiceStep(2);
+    await prepareVoiceReview();
   }
 
   const voiceMissingFields = voiceFirst
@@ -431,7 +570,7 @@ export default function CampVoiceComplaintForm() {
     const allowedSubcategoryIds = selectedCategoryObj.subcategories.map((s: { id: number; name: string }) => String(s.id));
     const currentSubcategoryId = String(selectedSubcategoryId || "0");
     if (!allowedSubcategoryIds.includes(currentSubcategoryId)) {
-      setValue("subcategoryId", allowedSubcategoryIds[0] ?? "0", {
+      setValue("subcategoryId", "0", {
         shouldValidate: true,
       });
     }
@@ -462,37 +601,26 @@ export default function CampVoiceComplaintForm() {
     setFocus("name");
   }
 
-  function pickLocation() {
-    const selectedSublocality = sublocalities.find(
-      (sublocality) => sublocality.id === Number(selectedSublocalityId),
-    );
-
-    if (!selectedSublocality) {
-      setAlert({ type: "error", text: "Please select a sublocality first." });
-      return;
-    }
-
-    const { latitude, longitude } = selectedSublocality;
-    if (
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
+  async function pickLocation() {
+    setAlert(null);
+    try {
+      const location = await detectCurrentLocation();
+      applyDetectedLocation(location);
+      if (!location.address) {
+        setAlert({
+          type: "info",
+          text: "Coordinates and nearest sublocality were detected. Please enter the exact address manually.",
+        });
+      }
+    } catch (error) {
       setAlert({
         type: "error",
-        text: "Latitude and longitude are not available for the selected sublocality.",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Current location could not be detected.",
       });
-      return;
     }
-
-    setValue("lat", Number(latitude).toFixed(6), {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-    setValue("lng", Number(longitude).toFixed(6), {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-    setAlert(null);
   }
 
   async function lookupCitizen() {
@@ -638,24 +766,22 @@ export default function CampVoiceComplaintForm() {
     setComplaintSummary(null);
     setCitizenComplaints([]);
     
-    // Reset form with first category and subcategory
-    const firstCategory = categories[0];
-    const firstSublocality = sublocalities[0];
     reset({
       mobile: "",
       name: "",
       address: "",
       aadhaar: "",
       voterId: "",
-      categoryId: String(firstCategory?.id ?? 0),
-      subcategoryId: String(firstCategory?.subcategories[0]?.id ?? 0),
+      categoryId: "0",
+      subcategoryId: "0",
       description: "",
       complaintAddress: "",
       affectedCitizensCount: "1",
-      sublocalityId: String(firstSublocality?.id ?? 0),
+      sublocalityId: "0",
       lat: "",
       lng: "",
     });
+    setVoiceTranscript("");
     setMediaFiles([]);
     router.push(`/camp/complaints/${result.complaintId}`);
   }
@@ -870,13 +996,13 @@ export default function CampVoiceComplaintForm() {
                   style={{ marginBottom: 16 }}
                 />
                 <VoiceDictation
-                  value={watchedDescription ?? ""}
-                  disabled={loading}
+                  value={voiceTranscript}
+                  disabled={loading || voiceAnalysisLoading}
                   onChange={applyVoiceTranscript}
                 />
                 <Text type="secondary" style={{ display: "block", fontSize: 13 }}>
-                  {watchedDescription
-                    ? watchedDescription
+                  {voiceTranscript
+                    ? voiceTranscript
                     : t("camp.voice.transcriptEmpty")}
                 </Text>
               </div>
@@ -997,7 +1123,7 @@ export default function CampVoiceComplaintForm() {
                 <Button
                   block
                   size="medium"
-                  onClick={pickLocation}
+                  onClick={() => void pickLocation()}
                   style={{
                     borderColor: "#1a3c6e",
                     color: "#1a3c6e",
@@ -1042,7 +1168,12 @@ export default function CampVoiceComplaintForm() {
                     {t("camp.voice.back")}
                   </Button>
                 )}
-                <Button type="primary" onClick={nextVoiceStep}>
+                <Button
+                  type="primary"
+                  onClick={() => void nextVoiceStep()}
+                  loading={voiceAnalysisLoading}
+                  disabled={voiceAnalysisLoading}
+                >
                   {voiceStep === 0
                     ? t("camp.voice.continueSpeak")
                     : t("camp.voice.continueReview")}
