@@ -34,6 +34,55 @@ function extractJson(text: string): unknown {
   return JSON.parse(candidate.slice(start, end + 1));
 }
 
+function getClaudeError(error: unknown): {
+  status: number;
+  message: string;
+} {
+  const status =
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number"
+      ? error.status
+      : 502;
+
+  if (status === 401) {
+    return {
+      status: 503,
+      message: "Claude API authentication failed. Check ANTHROPIC_API_KEY.",
+    };
+  }
+
+  if (status === 404) {
+    return {
+      status: 503,
+      message:
+        "The configured Claude model is unavailable. Check ANTHROPIC_MODEL or remove it to use the app default.",
+    };
+  }
+
+  if (status === 429) {
+    return {
+      status: 429,
+      message:
+        "Claude usage limit was reached. Check the Anthropic account quota or try again shortly.",
+    };
+  }
+
+  if (status === 529) {
+    return {
+      status: 503,
+      message: "Claude is temporarily overloaded. Please try again shortly.",
+    };
+  }
+
+  return {
+    status: 502,
+    message:
+      "Voice analysis is unavailable right now. Please try again or complete the form manually.",
+  };
+}
+
 export async function POST(request: Request) {
   const auth = await requireCampUser();
   if (!auth.ok) {
@@ -97,7 +146,7 @@ export async function POST(request: Request) {
 
   try {
     const response = await anthropic.messages.create({
-      model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5-20250929",
+      model: process.env.ANTHROPIC_MODEL ?? "claude-haiku-4-5",
       max_tokens: 900,
       system: [
         "You convert a citizen complaint spoken in English, Hindi, or Punjabi into structured form data.",
@@ -154,13 +203,12 @@ export async function POST(request: Request) {
       categoryId: category?.id ?? null,
       subcategoryId: subcategory?.id ?? null,
     });
-  } catch {
+  } catch (error) {
+    const anthropicError = getClaudeError(error);
+
     return NextResponse.json(
-      {
-        error:
-          "Voice analysis is unavailable right now. Please try again or complete the form manually.",
-      },
-      { status: 502 },
+      { error: anthropicError.message },
+      { status: anthropicError.status },
     );
   }
 }
